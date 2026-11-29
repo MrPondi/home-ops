@@ -20,6 +20,15 @@ if [[ -f "${HOME}/.ssh/authorized_keys" ]]; then
   chmod 0600 "${HOME}/.ssh/authorized_keys"
 fi
 
+# sshd scrubs the container env, so secret env vars reach SSH/VS Code sessions via ~/.ssh/environment
+# (sshd_config PermitUserEnvironment allow-lists exactly these names). Rewritten every start; an unset
+# var drops out, so removing it from the secret also removes it from sessions.
+: > "${HOME}/.ssh/environment"
+chmod 0600 "${HOME}/.ssh/environment"
+if [[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
+  printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "${CLAUDE_CODE_OAUTH_TOKEN}" >> "${HOME}/.ssh/environment"
+fi
+
 # Keep caches and rebuildable dependencies out of the hourly kopiur snapshots (created once, editable).
 if [[ ! -f "${HOME}/.kopiaignore" ]]; then
   cat > "${HOME}/.kopiaignore" <<'EOF'

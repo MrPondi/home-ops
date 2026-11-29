@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 # Devbox: Paseo daemon + agent CLIs + Docker CLI (talks to a dind sidecar) + sshd for VS Code Remote-SSH.
-# Runs as uid 1000 (paseo); the upstream entrypoint skips its gosu/chown paths when not root.
+# The paseo user (uid 1000) comes from the base image and the final USER is 1000:1000. The upstream ENTRYPOINT
+# (tini -> paseo-docker-entrypoint) is kept: with no args it starts the daemon, with args it execs them, so
+# the ssh container passes /usr/local/bin/devbox-sshd as args. As non-root it skips its gosu/chown paths.
 FROM ghcr.io/getpaseo/paseo:0.18.1@sha256:e9f76774d008f3eed51c08e4fc16905874031735e7cf527cc013b3ec4dc529f7
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
