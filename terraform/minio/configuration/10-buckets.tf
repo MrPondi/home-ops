@@ -1,6 +1,3 @@
-# Buckets on the QNAP MinIO (AIStor), listed in minio-buckets.auto.tfvars. prevent_destroy
-# guards against a plan that would drop backups or the Terraform state itself.
-
 resource "minio_s3_bucket" "this" {
   for_each = var.minio_buckets
 
@@ -11,8 +8,6 @@ resource "minio_s3_bucket" "this" {
   }
 }
 
-# Per-bucket policy for authentik (OIDC) logins: the "MinIO Policy" scope mapping returns
-# "bucket-<name>" for every bucket entitlement the user holds on the MinIO application.
 resource "minio_iam_policy" "bucket" {
   for_each = var.minio_buckets
 

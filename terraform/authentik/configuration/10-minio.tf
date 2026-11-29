@@ -91,8 +91,6 @@ resource "authentik_policy_binding" "minio-access" {
   order  = 10
 }
 
-# Bucket entitlements: no bindings here, users/groups are bound to them in the authentik UI.
-# Holding any of them replaces the default "readonly" policy with just those buckets.
 resource "authentik_application_entitlement" "minio-bucket" {
   for_each = var.minio_buckets
 
