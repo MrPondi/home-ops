@@ -44,4 +44,6 @@ module "configuration" {
   providers = {
     minio = minio
   }
+
+  minio_buckets = var.minio_buckets
 }
