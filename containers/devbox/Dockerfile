@@ -69,34 +69,42 @@ RUN set -eux; \
     docker --version; \
     docker compose version
 
-# mise (repo task runner + tool manager). Tools it installs land in ~/.local/share/mise on the home PVC. No tools
-# are pre-installed: `mise install` needs the repo checkout, so run it from there.
+# mise; tools land in MISE_DATA_DIR on the devbox-tools PVC
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
       amd64) mise_arch=x64 ;; \
       arm64) mise_arch=arm64 ;; \
       *) echo "unsupported arch" >&2; exit 1 ;; \
     esac; \
-    curl -fsSL "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-${mise_arch}.tar.gz" \
-      | tar -xz -C /usr/local --strip-components=1 mise/bin/mise; \
+    base="https://github.com/jdx/mise/releases/download/${MISE_VERSION}"; \
+    tarball="mise-${MISE_VERSION}-linux-${mise_arch}.tar.gz"; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "${tmp}/${tarball}" "${base}/${tarball}"; \
+    sha="$(curl -fsSL "${base}/SHASUMS256.txt" | awk -v f="./${tarball}" '$2 == f { print $1 }')"; \
+    echo "${sha}  ${tmp}/${tarball}" | sha256sum -c -; \
+    tar -xzf "${tmp}/${tarball}" -C /usr/local --strip-components=1 mise/bin/mise; \
+    rm -rf "${tmp}"; \
     mise --version
 
-# Homebrew (Brewfile CLIs), pinned to a release tag instead of the unpinned installer script. It lives outside
-# the home PVC, so formulae installed at runtime are lost on pod restart; re-run `brew bundle` after one.
+# Homebrew seed, copied onto the devbox-tools PVC by the tools-seed init container
 RUN set -eux; \
     brew_dir=/home/linuxbrew/.linuxbrew; \
-    mkdir -p "${brew_dir}/bin"; \
+    mkdir -p "${brew_dir}/bin" /home/linuxbrew/mise; \
     git clone --depth 1 --branch "${HOMEBREW_VERSION}" https://github.com/Homebrew/brew "${brew_dir}/Homebrew"; \
     ln -s ../Homebrew/bin/brew "${brew_dir}/bin/brew"; \
     chown -R 1000:1000 /home/linuxbrew; \
     runuser -u paseo -- "${brew_dir}/bin/brew" --version
 
 COPY rootfs/ /
-RUN chmod 0755 /usr/local/bin/devbox-sshd /etc/profile.d/devbox-tools.sh
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/devbox-sshd /etc/profile.d/devbox-tools.sh; \
+    printf '\n. /etc/profile.d/devbox-tools.sh\n' >> /etc/bash.bashrc
 
-ENV HOMEBREW_NO_ANALYTICS=1 \
+ENV DISABLE_AUTOUPDATER=1 \
+    DOCKER_HOST=unix:///run/dind/docker.sock \
+    HOMEBREW_NO_ANALYTICS=1 \
     HOMEBREW_NO_ENV_HINTS=1 \
-    DISABLE_AUTOUPDATER=1 \
-    DOCKER_HOST=unix:///run/dind/docker.sock
+    MISE_DATA_DIR=/home/linuxbrew/mise \
+    PATH=/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}
 
 USER 1000:1000

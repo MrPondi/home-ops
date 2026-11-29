@@ -17,6 +17,33 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           terminationGracePeriodSeconds: 60
+        initContainers:
+          tools-seed:
+            image: &image
+              repository: ghcr.io/mrpondi/devbox
+              tag: rolling@sha256:5ea957dcd693323f387a7e1f35d36154d30c5cdfbff85920272dd92ae94cbb9f
+            command:
+              - /bin/bash
+              - -euc
+              - |
+                mkdir -p /mnt/tools/mise
+                if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && ! -x /mnt/tools/.linuxbrew/bin/brew ]]; then
+                  rm -rf /mnt/tools/.linuxbrew /mnt/tools/.linuxbrew.tmp
+                  cp -a /home/linuxbrew/.linuxbrew /mnt/tools/.linuxbrew.tmp
+                  mv /mnt/tools/.linuxbrew.tmp /mnt/tools/.linuxbrew
+                fi
+            env:
+              TZ: Europe/Warsaw
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
         containers:
           dind:
             image:
@@ -47,11 +74,8 @@ spec:
               limits:
                 memory: 12Gi
           paseo:
-            image: &image
-              repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:5ea957dcd693323f387a7e1f35d36154d30c5cdfbff85920272dd92ae94cbb9f
+            image: *image
             env:
-              # `claude setup-token` subscription token; agents launched by Paseo inherit it
               CLAUDE_CODE_OAUTH_TOKEN: &claude-token
                 valueFrom:
                   secretKeyRef:
@@ -207,3 +231,17 @@ spec:
           - path: /run/dind
       tmp:
         type: emptyDir
+      tools:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 30Gi
+        storageClass: longhorn
+        suffix: tools
+        advancedMounts:
+          devbox:
+            tools-seed:
+              - path: /mnt/tools
+            paseo:
+              - path: /home/linuxbrew
+            ssh:
+              - path: /home/linuxbrew

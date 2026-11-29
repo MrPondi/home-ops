@@ -33,7 +33,6 @@ fi
 if [[ ! -f "${HOME}/.kopiaignore" ]]; then
   cat > "${HOME}/.kopiaignore" <<'EOF'
 .cache/
-.local/share/mise/
 .npm/
 .vscode-server/
 node_modules/
