@@ -37,6 +37,9 @@ spec:
       nodeDownPodDeletionPolicy: do-nothing
       nodeDrainPolicy: allow-if-replica-is-stopped
 
+      # Reclaim replica dirs left behind by deleted volumes (orphans) after the grace period
+      orphanResourceAutoDeletion: replica-data
+
     longhornUI:
       replicas: 1
 
