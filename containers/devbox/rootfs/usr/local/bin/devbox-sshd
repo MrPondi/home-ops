@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs sshd as the unprivileged paseo user (uid 1000) on :2222.
+# Host keys persist on the home PVC; authorized_keys is rewritten from SSH_AUTHORIZED_KEYS on every start.
+set -euo pipefail
+
+host_dir="${HOME}/.ssh/host"
+mkdir -p "${host_dir}" "${HOME}/workspace"
+chmod 0700 "${HOME}/.ssh" "${host_dir}"
+
+if [[ ! -f "${host_dir}/ssh_host_ed25519_key" ]]; then
+  ssh-keygen -q -t ed25519 -N "" -C "devbox" -f "${host_dir}/ssh_host_ed25519_key"
+fi
+# Re-tighten every start: a kubelet fsGroup relabel of the PVC adds g+rw and sshd then refuses the key.
+chmod 0600 "${host_dir}/ssh_host_ed25519_key"
+
+if [[ -n "${SSH_AUTHORIZED_KEYS:-}" ]]; then
+  printf '%s\n' "${SSH_AUTHORIZED_KEYS}" > "${HOME}/.ssh/authorized_keys"
+fi
+if [[ -f "${HOME}/.ssh/authorized_keys" ]]; then
+  chmod 0600 "${HOME}/.ssh/authorized_keys"
+fi
+
+# Keep caches and rebuildable dependencies out of the hourly kopiur snapshots (created once, editable).
+if [[ ! -f "${HOME}/.kopiaignore" ]]; then
+  cat > "${HOME}/.kopiaignore" <<'EOF'
+.cache/
+.npm/
+.vscode-server/
+node_modules/
+.venv/
+env/
+__pycache__/
+EOF
+fi
+
+exec /usr/sbin/sshd -D -e -f /etc/devbox/sshd_config
