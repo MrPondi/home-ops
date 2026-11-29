@@ -25,7 +25,7 @@ home-ops/
 
 ## Environment
 
-- **Homebrew** (`Brewfile`, `brew bundle`) installs every CLI (flux, kubectl, talosctl, flate, cilium, hubble, helm, uv, …), unpinned. **mise** (`.mise/config.toml`, min version pinned there; env, hooks, the `flate` tool and the task runner) exports `KUBECONFIG`, `TALOSCONFIG`, `FLATE_PATH`, `MINIJINJA_CONFIG_FILE`, `SOPS_AGE_KEY_FILE` and `.secrets.env`. `mise run` tasks always get this env; for ad-hoc commands in a shell without mise activation, prefix them with `mise exec --`. CI installs its own tools via mise-action.
+- **Homebrew** (`Brewfile`, `brew bundle`) installs every CLI (flux, kubectl, talosctl, flate, cilium, hubble, helm, uv, …), unpinned. **mise** (`.mise/config.toml`, min version pinned there; env, hooks, the `flate` tool and the task runner) exports `KUBECONFIG`, `TALOSCONFIG`, `FLATE_PATH`, `MINIJINJA_CONFIG_FILE`, `SOPS_AGE_KEY_FILE` and `.secrets.env`. `mise run` tasks always get this env; for ad-hoc commands in a shell without mise activation, prefix them with `mise exec --`. CI installs its own tools via mise-action. The devbox container (`containers/devbox`) ships both `mise` and Homebrew (pinned, under `/home/linuxbrew`, outside the home PVC: runtime `brew install`s are lost on pod restart, so re-run `brew bundle`); mise-installed tools live in `~/.local/share/mise` (PVC, excluded from kopiur snapshots).
 - **Never read, print or commit** `kubeconfig`, `talosconfig`, `age.key`, `.secrets.env` or decrypted SOPS files (all gitignored).
 - Scratch files go in a per-session directory (`mktemp -d`), not fixed `/tmp/<name>` paths — parallel sessions clobber each other.
 
