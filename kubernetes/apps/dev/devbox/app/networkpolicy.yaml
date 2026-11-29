@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: &name devbox
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: *name
+  ingress:
+    # HTTPRoute paseo.pondi.dev (envoy-internal)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "6767"
+              protocol: TCP
+    # SSH via LoadBalancer 10.0.30.134 (devbox.pondi.dev): LAN, VPN and mgmt clients
+    - fromCIDR:
+        - 10.0.30.0/24
+        - 10.0.199.0/24
+        - 192.168.1.0/24
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP
+  egress:
+    # Internet, all ports (git/ssh, registries, npm/PyPI, apt, agent APIs); dind containers are SNATed to the pod IP.
+    # Private ranges stay blocked: no LAN, cluster services or MinIO from agent workloads.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
