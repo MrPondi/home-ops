@@ -76,11 +76,11 @@ CIDR map:
 - LAN `192.168.1.0/24`, VPN `10.0.199.0/24`
 - QNAP `10.0.25.25` (MinIO S3 on `9000`; also fronted as `s3.pondi.dev` → envoy-internal `10.0.30.11:80`)
 
-Namespaces mirror `kubernetes/apps/` (network, observability, database, media, ai, default, security, external-secrets, cert-manager, kube-system, flux-system, kopiur-system, kritika-system, miroir-system, longhorn-system, system-upgrade, actions-runner-system). Live extras `cilium-secrets` and `openebs-system` are empty and not Flux-managed — leave them alone. An app exists in the cluster only if its `./<app>/ks.yaml` is listed (not commented out) in the namespace overlay.
+Namespaces mirror `kubernetes/apps/` (network, observability, database, media, ai, default, security, external-secrets, cert-manager, kube-system, flux-system, kopiur-system, kritika-system, miroir-system, longhorn-system, system-upgrade, actions-runner-system, dev). Live extras `cilium-secrets` and `openebs-system` are empty and not Flux-managed — leave them alone. An app exists in the cluster only if its `./<app>/ks.yaml` is listed (not commented out) in the namespace overlay.
 
 ### Fail-closed namespaces
 
-`ai`, `actions-runner-system`, `cert-manager`, `database`, `default`, `external-secrets`, `kopiur-system`, `kritika-system`, `media`, `miroir-system`, `observability`, `security`, `system-upgrade`.
+`ai`, `actions-runner-system`, `cert-manager`, `database`, `default`, `dev`, `external-secrets`, `kopiur-system`, `kritika-system`, `media`, `miroir-system`, `observability`, `security`, `system-upgrade`.
 
 Each carries a baseline `default-deny` CiliumNetworkPolicy folded into `<ns>/namespace.yaml`: deny-all ingress + egress, plus three namespace-wide allows:
 
