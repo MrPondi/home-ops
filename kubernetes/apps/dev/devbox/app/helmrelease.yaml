@@ -27,8 +27,8 @@ spec:
               - -euc
               - |
                 mkdir -p /mnt/tools/mise
-                if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && ! -x /mnt/tools/.linuxbrew/bin/brew ]]; then
-                  rm -rf /mnt/tools/.linuxbrew /mnt/tools/.linuxbrew.tmp
+                rm -rf /mnt/tools/.linuxbrew.tmp
+                if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && ! -e /mnt/tools/.linuxbrew ]]; then
                   cp -a /home/linuxbrew/.linuxbrew /mnt/tools/.linuxbrew.tmp
                   mv /mnt/tools/.linuxbrew.tmp /mnt/tools/.linuxbrew
                 fi
@@ -234,6 +234,7 @@ spec:
       tools:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
+        retain: true
         size: 30Gi
         storageClass: longhorn
         suffix: tools
