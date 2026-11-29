@@ -1,0 +1,28 @@
+# sshd for the devbox, running unprivileged as paseo (uid 1000).
+Port 2222
+HostKey /home/paseo/.ssh/host/ssh_host_ed25519_key
+PidFile none
+
+AllowUsers paseo
+AuthenticationMethods publickey
+AuthorizedKeysFile .ssh/authorized_keys
+KbdInteractiveAuthentication no
+PasswordAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+UsePAM no
+
+# VS Code Remote-SSH needs local port forwarding (and forwards dev-server ports through it)
+AllowAgentForwarding yes
+AllowTcpForwarding yes
+GatewayPorts no
+X11Forwarding no
+
+ClientAliveCountMax 3
+ClientAliveInterval 30
+
+# sshd scrubs the container env for sessions; mirror the image ENV (upstream paseo + devbox) so SSH/VS Code
+# shells and Paseo-launched agents share the same config dirs (e.g. CLAUDE_CONFIG_DIR moves .claude.json)
+SetEnv CLAUDE_CONFIG_DIR=/home/paseo/.claude CODEX_HOME=/home/paseo/.codex DISABLE_AUTOUPDATER=1 DOCKER_HOST=unix:///run/dind/docker.sock PASEO_HOME=/home/paseo/.paseo TZ=Europe/Warsaw XDG_CACHE_HOME=/home/paseo/.cache XDG_CONFIG_HOME=/home/paseo/.config XDG_DATA_HOME=/home/paseo/.local/share XDG_STATE_HOME=/home/paseo/.local/state
+
+Subsystem sftp internal-sftp
