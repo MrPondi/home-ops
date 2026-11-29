@@ -29,8 +29,6 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
-    # Internet, all ports (git/ssh, registries, npm/PyPI, apt, agent APIs); dind containers are SNATed to the pod IP.
-    # Private ranges stay blocked: no LAN, cluster services or MinIO from agent workloads.
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:
