@@ -28,6 +28,7 @@ Network (`dev` is a fail-closed namespace):
 
 Bitwarden item `devbox` → Secret `devbox-secret`:
 
+- `CLAUDE_CODE_OAUTH_TOKEN`: the Claude Code subscription token from `claude setup-token`. The paseo container gets it as an env var, so every agent Paseo starts inherits it. sshd clears the container env for sessions, so the ssh container's startup script writes the token to `~/.ssh/environment`, and `PermitUserEnvironment` lets only that name through. SSH and VS Code terminals get it that way. No `claude /login` is needed.
 - `PASEO_PASSWORD`: the password the Paseo clients use.
 - `SSH_AUTHORIZED_KEYS`: one public key per line. `~/.ssh/authorized_keys` is rewritten from it every time the ssh container starts, so keys added by hand don't survive a restart.
 
@@ -35,8 +36,8 @@ Bitwarden item `devbox` → Secret `devbox-secret`:
 
 ```sh
 ssh paseo@devbox.pondi.dev
-claude            # /login, stored in ~/.claude
-codex login       # stored in ~/.codex
+claude            # already authenticated via CLAUDE_CODE_OAUTH_TOKEN; first run only does onboarding
+codex login       # optional, stored in ~/.codex
 gh auth login && gh auth setup-git
 git config --global user.name "…" && git config --global user.email "…"
 mkdir -p ~/workspace
