@@ -50,7 +50,7 @@ spec:
           paseo:
             image: &image
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling
+              tag: rolling@sha256:d9bfe1cf2b9d6a62fc9a4c759a7d81a91c946b0158359d7fecf8152fffced0f9
             env:
               PASEO_HOSTNAMES: paseo.pondi.dev
               PASEO_LISTEN: 0.0.0.0:6767
