@@ -26,6 +26,10 @@ locals {
       target_user = minio_iam_user.svc-homelab.name
       policy      = "pelican.json"
     }
+    site-backup = {
+      target_user = minio_iam_user.svc-homelab.name
+      policy      = "site-backup.json"
+    }
     terraform = {
       name        = "Terraform"
       target_user = minio_iam_user.svc-homelab.name
