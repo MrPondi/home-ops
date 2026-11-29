@@ -7,6 +7,7 @@ locals {
     "kopiur",          # kopia repository for PVC snapshots
     "kritika-cache",   # kritika gateway download cache
     "pelican-backups", # pelican panel backups
+    "site-backup",     # site backups
     "terraform-state", # Terraform remote state (authentik, minio, proxmox)
   ])
 }
