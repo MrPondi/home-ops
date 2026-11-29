@@ -104,7 +104,8 @@ ENV DISABLE_AUTOUPDATER=1 \
     DOCKER_HOST=unix:///run/dind/docker.sock \
     HOMEBREW_NO_ANALYTICS=1 \
     HOMEBREW_NO_ENV_HINTS=1 \
+    KREW_ROOT=/home/linuxbrew/krew \
     MISE_DATA_DIR=/home/linuxbrew/mise \
-    PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}
+    PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:${PATH}
 
 USER 1000:1000
