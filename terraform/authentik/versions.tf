@@ -42,3 +42,14 @@ variable "proxmox_access" {
     error_message = "Each group must be unique (\"Proxmox Admins\" is reserved)."
   }
 }
+
+variable "minio_buckets" {
+  description = "MinIO buckets (name => purpose); each gets a \"bucket-<name>\" policy and authentik entitlement."
+  default     = {}
+  type        = map(string)
+
+  validation {
+    condition     = alltrue([for k in keys(var.minio_buckets) : can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", k))])
+    error_message = "Keys must be valid S3 bucket names."
+  }
+}

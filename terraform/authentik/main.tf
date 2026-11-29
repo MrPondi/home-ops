@@ -44,5 +44,6 @@ module "configuration" {
     bitwarden-secrets = bitwarden-secrets
   }
 
+  minio_buckets  = var.minio_buckets
   proxmox_access = var.proxmox_access
 }

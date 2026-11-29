@@ -11,12 +11,12 @@ entitlement_names = {
   for entitlement in request.user.app_entitlements(provider.application)
 }
 
-return {
-  "policy": "consoleAdmin"
-    if request.user.is_superuser
-    or "Admins" in entitlement_names
-    else "readonly"
-}
+if request.user.is_superuser or "Admins" in entitlement_names:
+    return {"policy": "consoleAdmin"}
+
+buckets = set(${jsonencode(keys(var.minio_buckets))})
+policies = sorted(f"bucket-{name}" for name in entitlement_names & buckets)
+return {"policy": policies or "readonly"}
 EOF
 }
 
@@ -89,4 +89,13 @@ resource "authentik_policy_binding" "minio-access" {
   target = authentik_application.minio.uuid
   group  = authentik_group.minio-users.id
   order  = 10
+}
+
+# Bucket entitlements: no bindings here, users/groups are bound to them in the authentik UI.
+# Holding any of them replaces the default "readonly" policy with just those buckets.
+resource "authentik_application_entitlement" "minio-bucket" {
+  for_each = var.minio_buckets
+
+  name        = each.key
+  application = authentik_application.minio.uuid
 }
