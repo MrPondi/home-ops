@@ -13,6 +13,10 @@ ARG CODEX_VERSION=0.172.0
 ARG DEVCONTAINERS_CLI_VERSION=0.91.0
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
+# renovate: datasource=github-releases depName=jdx/mise
+ARG MISE_VERSION=v2026.11.14
+# renovate: datasource=github-tags depName=Homebrew/brew
+ARG HOMEBREW_VERSION=7.0.17
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -29,14 +33,18 @@ RUN set -eux; \
     echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+      build-essential \
       docker-buildx-plugin \
       docker-ce-cli \
       docker-compose-plugin \
+      file \
       gh \
+      git \
       git-lfs \
       jq \
       less \
       openssh-server \
+      procps \
       python3 \
       python3-venv \
       ripgrep \
@@ -61,10 +69,42 @@ RUN set -eux; \
     docker --version; \
     docker compose version
 
+# mise; tools land in MISE_DATA_DIR on the devbox-tools PVC
+RUN set -eux; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) mise_arch=x64 ;; \
+      arm64) mise_arch=arm64 ;; \
+      *) echo "unsupported arch" >&2; exit 1 ;; \
+    esac; \
+    base="https://github.com/jdx/mise/releases/download/${MISE_VERSION}"; \
+    tarball="mise-${MISE_VERSION}-linux-${mise_arch}.tar.gz"; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "${tmp}/${tarball}" "${base}/${tarball}"; \
+    sha="$(curl -fsSL "${base}/SHASUMS256.txt" | awk -v f="./${tarball}" '$2 == f { print $1 }')"; \
+    echo "${sha}  ${tmp}/${tarball}" | sha256sum -c -; \
+    tar -xzf "${tmp}/${tarball}" -C /usr/local --strip-components=1 mise/bin/mise; \
+    rm -rf "${tmp}"; \
+    mise --version
+
+# Homebrew seed, copied onto the devbox-tools PVC by the tools-seed init container
+RUN set -eux; \
+    brew_dir=/home/linuxbrew/.linuxbrew; \
+    mkdir -p "${brew_dir}/bin" /home/linuxbrew/mise; \
+    git clone --depth 1 --branch "${HOMEBREW_VERSION}" https://github.com/Homebrew/brew "${brew_dir}/Homebrew"; \
+    ln -s ../Homebrew/bin/brew "${brew_dir}/bin/brew"; \
+    chown -R 1000:1000 /home/linuxbrew; \
+    runuser -u paseo -- "${brew_dir}/bin/brew" --version
+
 COPY rootfs/ /
-RUN chmod 0755 /usr/local/bin/devbox-sshd
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/devbox-sshd /etc/profile.d/devbox-tools.sh; \
+    printf '\n. /etc/profile.d/devbox-tools.sh\n' >> /etc/bash.bashrc
 
 ENV DISABLE_AUTOUPDATER=1 \
-    DOCKER_HOST=unix:///run/dind/docker.sock
+    DOCKER_HOST=unix:///run/dind/docker.sock \
+    HOMEBREW_NO_ANALYTICS=1 \
+    HOMEBREW_NO_ENV_HINTS=1 \
+    MISE_DATA_DIR=/home/linuxbrew/mise \
+    PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:${PATH}
 
 USER 1000:1000
