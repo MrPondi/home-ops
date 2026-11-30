@@ -306,7 +306,7 @@ spec:
           limits:
             memory: 2Gi
         retentionMaxDiskSpaceUsageBytes: 45GiB
-        retentionPeriod: 15d
+        retentionPeriod: 30d
         storage:
           storageClassName: longhorn
           resources:
