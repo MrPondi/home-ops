@@ -56,11 +56,17 @@ spec:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: CLAUDE_CODE_OAUTH_TOKEN
+              CONTEXT7_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CONTEXT7_API_KEY
               SSH_AUTHORIZED_KEYS:
                 valueFrom:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: SSH_AUTHORIZED_KEYS
+              TOOLHIVE_MCP_URL: http://vmcp-mcp-gateway-internal.ai.svc.cluster.local:4483/mcp
               TZ: Europe/Warsaw
             probes:
               liveness:

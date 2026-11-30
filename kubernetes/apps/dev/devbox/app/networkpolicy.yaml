@@ -19,6 +19,16 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
+    # ToolHive mcp-gateway-internal vMCP (ai, anonymous auth)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            k8s:app.kubernetes.io/instance: mcp-gateway-internal
+            k8s:app.kubernetes.io/name: virtualmcpserver
+      toPorts:
+        - ports:
+            - port: "4483"
+              protocol: TCP
     # internet, no RFC1918
     - toCIDRSet:
         - cidr: 0.0.0.0/0

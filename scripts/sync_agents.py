@@ -27,6 +27,10 @@ Role frontmatter (neutral):
 Adding another tool = add a `render_<tool>()` returning {path: content} and register it
 in RENDERERS; adding a role/skill/server = edit `.agents/` and re-run.
 
+MCP server values may use ${VAR} / ${VAR:-default}; they are resolved from the environment
+at sync time (run under mise so .secrets.env is loaded), so the generated files hold the real
+values and are site-specific. They are gitignored; re-run after the environment changes.
+
 Generated text is passed through oxfmt (repo .oxfmtrc.json) when available so the
 pre-commit formatter never fights the generator.
 
@@ -52,7 +56,8 @@ ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = ROOT / ".agents"
 MARKER = "<!-- Generated from .agents/agents/{name}.md by scripts/sync_agents.py — edit the source, not this file. -->"
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
-ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+# ${VAR} / ${VAR:-default} in MCP server values, expanded at sync time from this environment.
+ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
 
 
 def load_roles() -> list[dict]:
@@ -94,6 +99,27 @@ def denied_servers(config: dict, role: dict) -> list[str]:
     return [s for s in enabled_servers(config) if s not in role["mcp"]]
 
 
+def expand_env(value, where: str, missing: set[str]):
+    """Resolve ${VAR} / ${VAR:-default} in every string of an MCP server definition."""
+    if isinstance(value, dict):
+        return {k: expand_env(v, f"{where}.{k}", missing) for k, v in value.items()}
+    if isinstance(value, list):
+        return [expand_env(v, f"{where}[{i}]", missing) for i, v in enumerate(value)]
+    if not isinstance(value, str):
+        return value
+
+    def sub(m: re.Match) -> str:
+        var, default = m.group(1), m.group(2)
+        if var in os.environ:
+            return os.environ[var]
+        if default is not None:
+            return default
+        missing.add(f"{var} ({where})")
+        return ""
+
+    return ENV_REF.sub(sub, value)
+
+
 def frontmatter(meta: dict) -> str:
     return "---\n" + yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=1000) + "---\n"
 
@@ -115,7 +141,7 @@ def render_claude(config: dict, roles: list[dict], skills: list[str]) -> tuple[d
         if "url" in srv:
             entry = {"type": "http", "url": srv["url"]}
             if srv.get("headers"):
-                entry["headers"] = srv["headers"]  # ${VAR} is native .mcp.json syntax
+                entry["headers"] = srv["headers"]
         else:
             entry = {"type": "stdio", "command": srv["command"], "args": srv.get("args", [])}
         servers[name] = entry
@@ -175,9 +201,7 @@ def render_opencode(config: dict, roles: list[dict], skills: list[str]) -> tuple
         if "url" in srv:
             entry = {"type": "remote", "url": srv["url"], "enabled": enabled}
             if srv.get("headers"):
-                entry["headers"] = {
-                    k: ENV_REF.sub(r"{env:\1}", v) for k, v in srv["headers"].items()
-                }
+                entry["headers"] = srv["headers"]
             if srv.get("oauth"):
                 entry["oauth"] = {}
         else:
@@ -247,6 +271,10 @@ def main() -> int:
     skills = load_skills()
     if config["defaultAgent"] not in {r["name"] for r in roles}:
         sys.exit(f"defaultAgent `{config['defaultAgent']}` has no .agents/agents/ role")
+    missing: set[str] = set()
+    config["mcpServers"] = expand_env(config.get("mcpServers", {}), "mcpServers", missing)
+    for ref in sorted(missing):
+        print(f"warning: {ref} is unset; rendered as empty", file=sys.stderr)
 
     files: dict[str, str] = {}
     links: dict[str, str] = {}

@@ -85,6 +85,15 @@ spec:
         - ports:
             - port: "4483"
               protocol: TCP
+    # devbox agent harnesses (dev)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev
+            k8s:app.kubernetes.io/name: devbox
+      toPorts:
+        - ports:
+            - port: "4483"
+              protocol: TCP
   egress:
     # Session storage (dragonfly)
     - toEndpoints:
