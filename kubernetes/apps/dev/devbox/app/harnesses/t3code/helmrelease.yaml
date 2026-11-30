@@ -14,13 +14,11 @@ spec:
               repository: ghcr.io/mrpondi/devbox-t3code
               tag: rolling@sha256:0000000000000000000000000000000000000000000000000000000000000000
             env:
-              # inherited by every agent T3 Code starts
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: CLAUDE_CODE_OAUTH_TOKEN
-              # stable usage host id; the default is generated per state dir
               T3CODE_HOST_ID: devbox
               T3CODE_TELEMETRY_ENABLED: "false"
               TZ: Europe/Warsaw
@@ -29,7 +27,6 @@ spec:
                 enabled: true
                 custom: true
                 spec:
-                  # public environment descriptor; the server has no dedicated health route
                   httpGet: &health
                     path: /.well-known/t3/environment
                     port: &port 3773

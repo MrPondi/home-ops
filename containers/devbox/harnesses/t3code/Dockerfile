@@ -1,16 +1,11 @@
 # syntax=docker/dockerfile:1
-# T3 Code harness (ghcr.io/mrpondi/devbox-t3code): the devbox base plus the `t3` server. `devbox` is the base image,
-# supplied as a named build context by ../../docker-bake.hcl.
 FROM devbox
 
-# Stable releases only; nightlies are GitHub prereleases, which Renovate skips
 # renovate: datasource=github-releases depName=pingdotgg/t3code
 ARG T3CODE_VERSION=v0.1.13
 
 USER root
 
-# The self-contained release tarball that t3.codes/install.sh and the npm launcher would fetch at runtime, baked in
-# and verified against the release's SHA256SUMS
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
       amd64) t3_arch=x64 ;; \
@@ -31,7 +26,6 @@ RUN set -eux; \
     ln -s /opt/t3code/t3 /usr/local/bin/t3; \
     t3 --version
 
-# t3 serve binds loopback by default; the pod's envoy route needs it on all interfaces (access is gated by pairing)
 ENV T3CODE_HOME=/home/paseo/.t3 \
     T3CODE_HOST=0.0.0.0 \
     T3CODE_NO_BROWSER=1 \

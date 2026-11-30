@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# Runs sshd as the unprivileged paseo user (uid 1000) on :2222.
-# Host keys persist on the home PVC; authorized_keys is rewritten from SSH_AUTHORIZED_KEYS on every start.
 set -euo pipefail
 
 host_dir="${HOME}/.ssh/host"
 mkdir -p "${host_dir}" "${HOME}/workspace"
-# The image ENV config dirs live on the home PVC, so a fresh (or restored-empty) claim lacks them
 mkdir -p "${CLAUDE_CONFIG_DIR}" "${CODEX_HOME}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"
 chmod 0700 "${HOME}/.ssh" "${host_dir}"
 
@@ -22,16 +19,13 @@ if [[ -f "${HOME}/.ssh/authorized_keys" ]]; then
   chmod 0600 "${HOME}/.ssh/authorized_keys"
 fi
 
-# sshd scrubs the container env, so secret env vars reach SSH/VS Code sessions via ~/.ssh/environment
-# (sshd_config PermitUserEnvironment allow-lists exactly these names). Rewritten every start; an unset
-# var drops out, so removing it from the secret also removes it from sessions.
+# sshd scrubs the container env; secrets reach sessions via ~/.ssh/environment (PermitUserEnvironment)
 : > "${HOME}/.ssh/environment"
 chmod 0600 "${HOME}/.ssh/environment"
 if [[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
   printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "${CLAUDE_CODE_OAUTH_TOKEN}" >> "${HOME}/.ssh/environment"
 fi
 
-# Keep caches and rebuildable dependencies out of the hourly kopiur snapshots (created once, editable).
 if [[ ! -f "${HOME}/.kopiaignore" ]]; then
   cat > "${HOME}/.kopiaignore" <<'EOF'
 .cache/

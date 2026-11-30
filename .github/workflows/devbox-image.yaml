@@ -30,8 +30,6 @@ jobs:
       contents: read
       packages: write
     env:
-      # main pushes publish :rolling + :sha-<sha>. A manual run on a branch publishes only :sha-<sha>, so a PR
-      # can pin images before it merges without moving :rolling (Renovate auto-merges :rolling digest bumps).
       PUSH: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - name: Checkout
@@ -59,7 +57,6 @@ jobs:
           fi
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
 
-      # containers/devbox/docker-bake.hcl: the base and every harness image, harnesses built FROM this run's base
       - name: Build and Push
         id: bake
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0

@@ -47,7 +47,6 @@ spec:
         containers:
           devbox:
             image: *image
-            # the image default too; explicit so the container runs sshd whichever devbox digest is pinned
             args:
               - /usr/local/bin/devbox-sshd
             env:
@@ -122,8 +121,7 @@ spec:
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
-            # creds (~/.claude, ~/.codex, gh), ssh host keys, ~/workspace; same path in every container
-            # so devcontainer/compose bind mounts resolve identically inside dind
+            # same path in every container so compose bind mounts resolve inside dind
             - name: home
               accessMode: ReadWriteOnce
               size: 50Gi
@@ -134,7 +132,6 @@ spec:
                 name: "{{ .Release.Name }}"
               globalMounts:
                 - path: /home/paseo
-            # images, build cache, compose volumes (dev mariadb data); not backed up
             - name: docker
               accessMode: ReadWriteOnce
               size: 100Gi

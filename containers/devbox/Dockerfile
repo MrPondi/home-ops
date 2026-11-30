@@ -1,12 +1,4 @@
 # syntax=docker/dockerfile:1
-# Devbox base image (ghcr.io/mrpondi/devbox): the shared workstation. Agent CLIs, Docker CLI (talks to the dind
-# sidecar), gh, mise, the Homebrew seed and sshd for VS Code Remote-SSH; its default command runs sshd.
-# Harness images (harnesses/<name>/Dockerfile) build FROM this one, because a harness starts its agents as child
-# processes in its own container and they need the same tools. docker-bake.hcl wires them together.
-# The user is paseo (uid 1000, home /home/paseo): the home path predates the split (the image used to be based on
-# ghcr.io/getpaseo/paseo) and absolute paths on the home PVC depend on it (~/.claude/projects keys, git worktrees,
-# compose bind mounts inside dind).
-# Node 22 like upstream Paseo's image (the one Paseo is tested on); it still ships yarn and corepack
 FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS devbox
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
@@ -25,7 +17,6 @@ ARG HOMEBREW_VERSION=7.0.17
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Agent config dirs on the home PVC; sshd_config SetEnv mirrors these for SSH/VS Code sessions
 ENV HOME=/home/paseo \
     CLAUDE_CONFIG_DIR=/home/paseo/.claude \
     CODEX_HOME=/home/paseo/.codex \
@@ -34,14 +25,12 @@ ENV HOME=/home/paseo \
     XDG_DATA_HOME=/home/paseo/.local/share \
     XDG_STATE_HOME=/home/paseo/.local/state
 
-# The node image's uid/gid 1000 user becomes paseo
 RUN set -eux; \
     groupmod --new-name paseo node; \
     usermod --login paseo --home /home/paseo --move-home --shell /bin/bash node; \
     mkdir -p "${CLAUDE_CONFIG_DIR}" "${CODEX_HOME}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; \
     chown -R paseo:paseo /home/paseo
 
-# Docker CE CLI (+ buildx/compose) and GitHub CLI apt repos
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl; \
@@ -94,7 +83,6 @@ RUN set -eux; \
     docker --version; \
     docker compose version
 
-# mise; tools land in MISE_DATA_DIR on the devbox-tools PVC
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
       amd64) mise_arch=x64 ;; \
@@ -111,7 +99,6 @@ RUN set -eux; \
     rm -rf "${tmp}"; \
     mise --version
 
-# Homebrew seed, copied onto the devbox-tools PVC by the tools-seed init container
 RUN set -eux; \
     brew_dir=/home/linuxbrew/.linuxbrew; \
     mkdir -p "${brew_dir}/bin" /home/linuxbrew/mise; \

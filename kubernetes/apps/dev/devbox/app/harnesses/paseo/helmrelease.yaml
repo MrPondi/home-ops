@@ -14,7 +14,6 @@ spec:
               repository: ghcr.io/mrpondi/devbox-paseo
               tag: rolling@sha256:dd21c280e88c20e3acdf24268d5bdb36e4332037da6d84eea52c0bab523f8aef
             env:
-              # inherited by every agent Paseo starts
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
                   secretKeyRef:

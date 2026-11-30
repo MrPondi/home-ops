@@ -1,12 +1,7 @@
-# Devbox images: the base and one image per harness, built together so every harness builds FROM the base
-# of the same run (named context `devbox` = target:devbox). Build locally with `docker buildx bake` (all) or
-# `docker buildx bake t3code`; CI (.github/workflows/devbox-image.yaml) sets TAGS/REVISION/SOURCE and pushes.
-
 variable "REGISTRY" {
   default = "ghcr.io/mrpondi"
 }
 
-# Comma-separated tags applied to every image, e.g. "rolling,sha-abc1234"
 variable "TAGS" {
   default = "local"
 }
