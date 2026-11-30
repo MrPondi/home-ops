@@ -10,7 +10,7 @@ resources:
   - ./flux/
   - ./github/
   - ./grafana/
-  # - ./hass/
+  - ./hass/
   # - ./jellyfin/
   - ./konflate/
   - ./kubernetes/
