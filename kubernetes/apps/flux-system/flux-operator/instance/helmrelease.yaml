@@ -70,30 +70,6 @@ spec:
                       kind: Kustomization
                   # Label UX registry: entries below keyed by labelSelector; JSON6902 appends to spec.components/spec.dependsOn/spec.healthCheckExprs require labeled KSs to carry that field as a list.
                   -
-                    # net-new CNPG cluster initdb; label components.postgres/cnpg=init
-                    # Appends to the spec.patches list the HelmRelease defaults entry creates.
-                    patch: |-
-                      - op: add
-                        path: /spec/patches/-
-                        value:
-                          patch: |-
-                            - op: replace
-                              path: /spec/bootstrap
-                              value:
-                                initdb:
-                                  database: ${POSTGRES_USERNAME:=${APP}}
-                                  owner: ${POSTGRES_USERNAME:=${APP}}
-                            - op: remove
-                              path: /spec/externalClusters
-                          target:
-                            group: postgresql.cnpg.io
-                            version: v1
-                            kind: Cluster
-                    target:
-                      group: kustomize.toolkit.fluxcd.io
-                      kind: Kustomization
-                      labelSelector: "components.postgres/cnpg=init"
-                  -
                     # Configure Dragonfly for ToolHive's Redis auth-storage Lua scripts.
                     # Replication remains enabled; standalone mode and undeclared-key access
                     # are required by ToolHive's scripts.
@@ -139,6 +115,11 @@ spec:
                           name: cloudnative-pg
                           namespace: database
                       - op: add
+                        path: /spec/dependsOn/-
+                        value:
+                          name: cloudnative-pg-catalog
+                          namespace: database
+                      - op: add
                         path: /spec/healthCheckExprs/-
                         value:
                           apiVersion: postgresql.cnpg.io/v1
@@ -149,6 +130,24 @@ spec:
                       group: kustomize.toolkit.fluxcd.io
                       kind: Kustomization
                       labelSelector: "components.postgres/enabled=true"
+                  - # Net-new CNPG cluster: bootstrap with initdb; label components.postgres/cnpg=init (temporary)
+                    patch: |-
+                      - op: add
+                        path: /spec/components/-
+                        value: ../../../../components/postgres/initdb
+                    target:
+                      group: kustomize.toolkit.fluxcd.io
+                      kind: Kustomization
+                      labelSelector: "components.postgres/cnpg=init"
+                  - # vchord extension (image from the ClusterImageCatalog); label components.postgres/vchord=true
+                    patch: |-
+                      - op: add
+                        path: /spec/components/-
+                        value: ../../../../components/postgres/vchord
+                    target:
+                      group: kustomize.toolkit.fluxcd.io
+                      kind: Kustomization
+                      labelSelector: "components.postgres/vchord=true"
                   - # Dragonfly consumers: component + operator dependsOn + Ready health check; label components.dragonfly/enabled=true
                     patch: |-
                       - op: add

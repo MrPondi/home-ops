@@ -8,30 +8,31 @@ Per-app [CloudNativePG](https://cloudnative-pg.io/) `Cluster` via the **Barman C
 
 Set in the consumer `Kustomization` `postBuild.substitute` (see [Consumer snippets](#consumer-kustomization-snippets)).
 
-| Variable                | Required | Default  | Description                                                                                                                                                                                                                                                                                 |
-| ----------------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP`                   | **yes**  | —        | App name. The Cluster is `${APP}-pg` (see [Naming](#naming)); `${APP}` itself names the `ObjectStore`, the `ExternalSecret` (`${APP}-s3`) and the Barman server (`serverName`/`barmanObjectName` `${APP}`; `destinationPath` `s3://backups/cloudnative-pg` is shared across all consumers). |
-| `POSTGRES_USERNAME`     | no       | `${APP}` | Database and owner created on first `initdb`. Referenced as `${POSTGRES_USERNAME:=${APP}}` so omitting it falls back to `APP`.                                                                                                                                                              |
-| `POSTGRES_STORAGE_SIZE` | no       | `5Gi`    | PVC size for the Cluster (`spec.storage.size`). Override per app as needed. Storage class is fixed to `miroir-slow-local` (single-node).                                                                                                                                                    |
-| `POSTGRES_MEMORY`       | no       | `256`    | Memory request for the Cluster in megabytes (`spec.resources.requests.memory`). Bare number only — `Mi` is appended in `cluster.yaml`; do not include a unit (e.g. `512` not `512Mi`).                                                                                                      |
-| `POSTGRES_APP_NAME`     | no       | `${APP}` | `app.kubernetes.io/name` of the consumer pods allowed to reach :5432 (component CNP ingress). Set when the app's pod label differs from `APP`.                                                                                                                                              |
+| Variable                | Required | Default  | Description                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP`                   | **yes**  | —        | App name. The Cluster is `${APP}-pg` (see [Naming](#naming)); `${APP}` itself names the `ObjectStore`, the `ExternalSecret` (`${APP}-s3`) and the `barmanObjectName` (`${APP}`); the Barman `serverName` is `pg${CNPG_MAJOR}` and `destinationPath` is the per-app folder `s3://db-backups/cloudnative-pg/${APP}/`. |
+| `CNPG_MAJOR`            | no       | `18`     | Postgres major. Picks the image from the `postgresql` `ClusterImageCatalog` (`kubernetes/apps/database/cloudnative-pg/catalog`) and sets the Barman `serverName` `pg${CNPG_MAJOR}`.                                                                                                                                 |
+| `POSTGRES_USERNAME`     | no       | `${APP}` | Database and owner created on first `initdb`. Referenced as `${POSTGRES_USERNAME:=${APP}}` so omitting it falls back to `APP`.                                                                                                                                                                                      |
+| `POSTGRES_STORAGE_SIZE` | no       | `5Gi`    | PVC size for the Cluster (`spec.storage.size`). Override per app as needed. Storage class is fixed to `miroir-slow-local` (single-node).                                                                                                                                                                            |
+| `POSTGRES_MEMORY`       | no       | `256`    | Memory request for the Cluster in megabytes (`spec.resources.requests.memory`). Bare number only — `Mi` is appended in `cluster.yaml`; do not include a unit (e.g. `512` not `512Mi`).                                                                                                                              |
+| `POSTGRES_APP_NAME`     | no       | `${APP}` | `app.kubernetes.io/name` of the consumer pods allowed to reach :5432 (component CNP ingress). Set when the app's pod label differs from `APP`.                                                                                                                                                                      |
 
-All other values are fixed for this homelab: single instance (`instances: 1`, `enablePDB: false`, `podAntiAffinityType: required` is best-effort on one node), image `ghcr.io/cloudnative-pg/postgresql:18.6`, QNAP S3 endpoint `http://qnap.internal:9000`.
+All other values are fixed for this homelab: single instance (`instances: 1`, `enablePDB: false`, `podAntiAffinityType: required` is best-effort on one node), image from the `postgresql` `ClusterImageCatalog` (see `CNPG_MAJOR`), QNAP S3 endpoint `http://qnap.internal:9000`.
 
 ## Naming
 
-The `Cluster` is named `${APP}-pg`, not `${APP}`. CNPG names its `ServiceAccount`, `Role` and `RoleBinding` after the Cluster (only the ServiceAccount is configurable), and app charts create RBAC named after the release — usually `${APP}` too (app-template's default ServiceAccount, authentik's outpost Role). Sharing those names lets CNPG overwrite the app's RBAC. Everything CNPG derives from the Cluster name follows it: Secret `${APP}-pg-app`, Service `${APP}-pg-rw`, pod label `cnpg.io/cluster: ${APP}-pg`, PVC/pods `${APP}-pg-1`. The other component objects (`ObjectStore`, `ScheduledBackup`, `ExternalSecret`, CNP, PodMonitor) and the Barman `serverName` keep `${APP}`.
+The `Cluster` is named `${APP}-pg`, not `${APP}`. CNPG names its `ServiceAccount`, `Role` and `RoleBinding` after the Cluster (only the ServiceAccount is configurable), and app charts create RBAC named after the release — usually `${APP}` too (app-template's default ServiceAccount, authentik's outpost Role). Sharing those names lets CNPG overwrite the app's RBAC. Everything CNPG derives from the Cluster name follows it: Secret `${APP}-pg-app`, Service `${APP}-pg-rw`, pod label `cnpg.io/cluster: ${APP}-pg`, PVC/pods `${APP}-pg-1`. The other component objects (`ObjectStore`, `ScheduledBackup`, `ExternalSecret`, CNP, PodMonitor) keep `${APP}`; the Barman `serverName` is `pg${CNPG_MAJOR}`.
 
 ## Component files
 
-| File                                             | Kind                                        | Description                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`cluster.yaml`](./cluster.yaml)                 | `Cluster` (`postgresql.cnpg.io/v1`)         | Single-node CNPG Cluster `name: ${APP}-pg`, `storageClass: miroir-slow-local`, `imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:…`. Plugin `barman-cloud.cloudnative-pg.io` with `barmanObjectName: ${APP}` / `serverName: ${APP}` for both WAL archiving and restore. `annotations: cnpg.io/skipEmptyWalArchiveCheck: "enabled"` lets a fresh recovery Cluster start without WALs. |
-| [`objectstore.yaml`](./objectstore.yaml)         | `ObjectStore` (`barmancloud.cnpg.io/v1`)    | Per-app S3 store `name: ${APP}`. `destinationPath: s3://backups/cloudnative-pg` (shared across all consumers), `endpointURL: http://qnap.internal:9000`, `retentionPolicy: 7d`, bzip2 compression, `maxParallel: 4`. Credentials from Secret `${APP}-s3` (`MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`). Sidecar requests `50m` / limits `300Mi`.                                                 |
-| [`scheduledbackup.yaml`](./scheduledbackup.yaml) | `ScheduledBackup` (`postgresql.cnpg.io/v1`) | `name: ${APP}-daily`, `schedule: "@daily"`, `immediate: true`, `method: plugin`, `pluginConfiguration.name: barman-cloud.cloudnative-pg.io`. Creates daily base backups and drives WAL archiving via the plugin.                                                                                                                                                                             |
-| [`externalsecret.yaml`](./externalsecret.yaml)   | `ExternalSecret` (`external-secrets.io/v1`) | `name: ${APP}-s3` → `ClusterSecretStore/bitwarden-secretsmanager`, `key: cloudnative-pg` (shared Bitwarden item). Syncs `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` into Secret `${APP}-s3` in the consumer namespace. One secret per app namespace; no cross-namespace sharing.                                                                                                               |
-| [`networkpolicy.yaml`](./networkpolicy.yaml)     | `CiliumNetworkPolicy` (`cilium.io/v2`)      | `name: ${APP}-postgres`, selects `cnpg.io/cluster: ${APP}-pg`. Ingress :5432 from same-namespace consumer pods (`app.kubernetes.io/name: ${POSTGRES_APP_NAME:=${APP}}`) and cluster peers, :5432/:8000 from the `cloudnative-pg` operator (`database`), :9187 from prometheus (`observability`). Egress :9000 to QNAP MinIO (`10.0.25.25/32`).                                               |
-| [`podmonitor.yaml`](./podmonitor.yaml)           | `PodMonitor` (`monitoring.coreos.com/v1`)   | `name: ${APP}-postgres`, scrapes the `metrics` port of `cnpg.io/cluster: ${APP}-pg` pods.                                                                                                                                                                                                                                                                                                    |
+| File                                             | Kind                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`cluster.yaml`](./cluster.yaml)                 | `Cluster` (`postgresql.cnpg.io/v1`)         | Single-node CNPG Cluster `name: ${APP}-pg`, `storageClass: miroir-slow-local`, `imageCatalogRef` → `ClusterImageCatalog` `postgresql`, `major: ${CNPG_MAJOR:=18}`. Plugin `barman-cloud.cloudnative-pg.io` with `barmanObjectName: ${APP}` / `serverName: pg${CNPG_MAJOR:=18}` for both WAL archiving and restore. `annotations: cnpg.io/skipEmptyWalArchiveCheck: "enabled"` lets a fresh recovery Cluster start without WALs. |
+| [`objectstore.yaml`](./objectstore.yaml)         | `ObjectStore` (`barmancloud.cnpg.io/v1`)    | Per-app S3 store `name: ${APP}`. `destinationPath: s3://db-backups/cloudnative-pg/${APP}/` (one folder per app; objects land under `cloudnative-pg/<app>/pg<major>/`), `endpointURL: http://qnap.internal:9000`, `retentionPolicy: 30d`, zstd compression (data and WAL), `maxParallel: 4`. Credentials from Secret `${APP}-s3` (`MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`). Sidecar requests `50m` / limits `300Mi`.             |
+| [`scheduledbackup.yaml`](./scheduledbackup.yaml) | `ScheduledBackup` (`postgresql.cnpg.io/v1`) | `name: ${APP}-daily`, `schedule: "@daily"`, `immediate: true`, `method: plugin`, `pluginConfiguration.name: barman-cloud.cloudnative-pg.io`. Creates daily base backups and drives WAL archiving via the plugin.                                                                                                                                                                                                                |
+| [`externalsecret.yaml`](./externalsecret.yaml)   | `ExternalSecret` (`external-secrets.io/v1`) | `name: ${APP}-s3` → `ClusterSecretStore/bitwarden-secretsmanager`, `key: cloudnative-pg` (shared Bitwarden item). Syncs `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` into Secret `${APP}-s3` in the consumer namespace. One secret per app namespace; no cross-namespace sharing.                                                                                                                                                  |
+| [`networkpolicy.yaml`](./networkpolicy.yaml)     | `CiliumNetworkPolicy` (`cilium.io/v2`)      | `name: ${APP}-postgres`, selects `cnpg.io/cluster: ${APP}-pg`. Ingress :5432 from same-namespace consumer pods (`app.kubernetes.io/name: ${POSTGRES_APP_NAME:=${APP}}`) and cluster peers, :5432/:8000 from the `cloudnative-pg` operator (`database`), :9187 from prometheus (`observability`). Egress :9000 to QNAP MinIO (`10.0.25.25/32`).                                                                                  |
+| [`podmonitor.yaml`](./podmonitor.yaml)           | `PodMonitor` (`monitoring.coreos.com/v1`)   | `name: ${APP}-postgres`, scrapes the `metrics` port of `cnpg.io/cluster: ${APP}-pg` pods.                                                                                                                                                                                                                                                                                                                                       |
 
 **Fail-closed namespaces only.** The CNP declares egress to MinIO only and relies on the namespace `default-deny` CNP (see `AGENTS.md` › Fail-closed namespaces) for DNS and kube-API egress. In an open namespace it would isolate the CNPG pods without those routes and break the instance manager — consume the component only from fail-closed namespaces (or extend the CNP first). Consumers still declare their own egress to `${APP}-pg-rw:5432` in their app CNP.
 
@@ -58,17 +59,17 @@ spec:
               name: barman-cloud.cloudnative-pg.io
               parameters:
                   barmanObjectName: ${APP}
-                  serverName: ${APP} # must match ObjectStore serverName
-                  # destinationPath is s3://backups/cloudnative-pg (shared across all consumers), set in ObjectStore
+                  serverName: pg${CNPG_MAJOR:=18} # one serverName per major (pg_upgrade restarts the timeline at 1)
+                  # destinationPath is s3://db-backups/cloudnative-pg/${APP}/ (per app), set in ObjectStore
 ```
 
-- `serverName: ${APP}` — Barman server name; ties `Cluster` ↔ `ObjectStore` ↔ `ScheduledBackup`.
-- `s3://backups/cloudnative-pg` — shared prefix on QNAP MinIO (`http://qnap.internal:9000`), retention `7d`; per-app isolation via `serverName`/`barmanObjectName` `${APP}`.
+- `serverName: pg${CNPG_MAJOR}` — Barman server name; each major archives to its own serverName because `pg_upgrade` restarts the timeline at 1.
+- `s3://db-backups/cloudnative-pg/${APP}/` — one folder per app on QNAP MinIO (`http://qnap.internal:9000`), retention `30d`; objects land under `cloudnative-pg/<app>/pg<major>/`.
 - `skipEmptyWalArchiveCheck: "enabled"` — recovery succeeds even when the WAL archive is still empty (fresh namespace).
 
 ### Net-new cluster (empty backup set)
 
-On the very first deploy there is no backup for `serverName` `${APP}` under the shared prefix `s3://backups/cloudnative-pg`, so recovery would fail. Add a **temporary** label to the consumer `Kustomization` to swap bootstrap to `initdb`; remove it after the first backup lands. The root `flux-system` Kustomization watches for this label and injects the initdb patch.
+On the very first deploy there is no backup for `serverName` `pg${CNPG_MAJOR}` under `s3://db-backups/cloudnative-pg/${APP}/`, so recovery would fail. Add a **temporary** label to the consumer `Kustomization` to swap bootstrap to `initdb`; remove it after the first backup lands. The root `flux-system` Kustomization watches for this label and appends the `components/postgres/initdb` component.
 
 ```yaml
 # kubernetes/apps/<ns>/<app>/ks.yaml — TEMPORARY label, remove after first backup
@@ -84,20 +85,12 @@ spec:
     # ... dependsOn, healthCheckExprs, postBuild ...
 ```
 
-Label `components.postgres/cnpg=init` triggers the root patch (labelSelector `components.postgres/cnpg=init` on `kind: Kustomization`) which appends a `spec.patches` entry (JSON6902 `add /spec/patches/-`, after the HelmRelease defaults entry every child gets) targeting `Cluster (postgresql.cnpg.io/v1)` with JSON6902 ops:
+Label `components.postgres/cnpg=init` makes the root patch (labelSelector `components.postgres/cnpg=init` on `kind: Kustomization`) append `../../../../components/postgres/initdb` to `spec.components`. The component:
 
-```yaml
-- op: replace
-  path: /spec/bootstrap
-  value:
-      initdb:
-          database: ${POSTGRES_USERNAME:=${APP}}
-          owner: ${POSTGRES_USERNAME:=${APP}}
-- op: remove
-  path: /spec/externalClusters
-```
-
-This replaces the default `bootstrap.recovery` (which always exists via the component) with `bootstrap.initdb`, creating database and owner `${POSTGRES_USERNAME:=${APP}}` (defaults to `APP`), and removes `externalClusters`.
+- replaces `bootstrap` with `initdb` (database and owner `${POSTGRES_USERNAME:=${APP}}`, defaults to `APP`);
+- removes `externalClusters`;
+- removes the `cnpg.io/skipEmptyWalArchiveCheck` annotation, so a cluster rebuilt with the label still set cannot archive over existing backups;
+- ships PrometheusRule `${APP}-postgres-initdb` with alert `PostgresInitdbBootstrap` (warning, `for: 1h`), which fires once `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp` exists for pods `${APP}-pg-N` while the label is still set.
 
 > **⚠️ WARNING — MUST remove label after first backup:** This label **MUST** be removed after the first successful base backup (`mise run //kubernetes:pg-initial-backup <ns> <app>-pg` + verify `Backup` `Completed`); leaving it means a future full recreate (Cluster CR + PVCs deleted) would bootstrap an **EMPTY** database via `initdb` instead of recovering from Barman.
 
@@ -115,11 +108,15 @@ Real example: `kubernetes/apps/default/pstream/ks.yaml` (`pstream-backend` Kusto
 
 ### Label precondition (per-consumer)
 
-The `components.postgres/cnpg=init` label itself needs **no** `spec.components` — it appends to the `spec.patches` list the root's HelmRelease-defaults entry puts on every child Kustomization (like `components.dragonfly/cluster-mode=non-cluster`), so the KS must not set `spec.patches` itself. Labels that append via JSON6902 `op: add` with `path: /spec/components/-`, `/spec/dependsOn/-` or `/spec/healthCheckExprs/-` _do_ require the labeled `Kustomization` to carry each required field as a list (empty `[]` allowed) — per-consumer scoping (only the adopting KS needs it). Enforced at PR time by the required Konflate check (a missing list fails the rendered build), registry-driven from `kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`) (derived from which `labelSelector` entries pair with a JSON6902 `add` to `/spec/components/-`, `/spec/dependsOn/-` or `/spec/healthCheckExprs/-`; 2 strategic-merge selectors need no precondition, 3 components appends + 5 dependsOn appends + 2 healthCheckExprs appends have Rule A active).
+Labels that append via JSON6902 `op: add` with `path: /spec/components/-`, `/spec/dependsOn/-` or `/spec/healthCheckExprs/-` require the labeled `Kustomization` to carry each required field as a list (empty `[]` allowed) — per-consumer scoping (only the adopting KS needs it). `components.postgres/cnpg=init` appends to `spec.components` (no longer to `spec.patches`), which the `enabled` label already requires as a list. Enforced at PR time by the required Konflate check (a missing list fails the rendered build), registry-driven from `kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`).
 
 ### Label adoption
 
-Consumers set label `components.postgres/enabled=true` with `spec.components` as a list (empty `[]` or existing entries like `kopiur/backup` — patch appends), `spec.dependsOn` containing the manual `external-secrets-store` (`external-secrets`) entry (every consumer ships its own `externalsecret.yaml`) plus any app-specific deps, and `spec.healthCheckExprs: []`; the root `flux-system` Kustomization injects `../../../../components/postgres` via a JSON6902 `add` to `/spec/components/-` selected by `components.postgres/enabled=true`, and also injects `dependsOn` entries for `external-secrets-store` (`external-secrets`) FIRST, then `barman-cloud` (`database`) and `cloudnative-pg` (`database`), and a `healthCheckExprs` entry for `Cluster` readiness (`status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')` with `failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')`). The manual `external-secrets-store` entry is kept — every labelled consumer ships its own `externalsecret.yaml`, so the rendered list intentionally contains `external-secrets-store` twice (manual + injected); Flux tolerates the duplicate as a redundant Ready check. Consumers keep an explicit `healthCheckExprs: []` placeholder (the root JSON6902 `append` needs the list to exist).
+Consumers set label `components.postgres/enabled=true` with `spec.components` as a list (empty `[]` or existing entries like `kopiur/backup` — patch appends), `spec.dependsOn` containing the manual `external-secrets-store` (`external-secrets`) entry (every consumer ships its own `externalsecret.yaml`) plus any app-specific deps, and `spec.healthCheckExprs: []`; the root `flux-system` Kustomization injects `../../../../components/postgres` via a JSON6902 `add` to `/spec/components/-` selected by `components.postgres/enabled=true`, and also injects `dependsOn` entries for `external-secrets-store` (`external-secrets`) FIRST, then `barman-cloud` (`database`), `cloudnative-pg` (`database`) and `cloudnative-pg-catalog` (`database`), and a `healthCheckExprs` entry for `Cluster` readiness (`status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')` with `failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')`). The manual `external-secrets-store` entry is kept — every labelled consumer ships its own `externalsecret.yaml`, so the rendered list intentionally contains `external-secrets-store` twice (manual + injected); Flux tolerates the duplicate as a redundant Ready check. Consumers keep an explicit `healthCheckExprs: []` placeholder (the root JSON6902 `append` needs the list to exist).
+
+## vchord
+
+Label `components.postgres/vchord: "true"` makes the root patch append `../../../../components/postgres/vchord` to `spec.components`. The component adds `postgresql.extensions: [{name: vchord}]` and `shared_preload_libraries: [vchord]` to the Cluster. The extension image comes from the `ClusterImageCatalog` entry for the chosen `CNPG_MAJOR`; only major 19 lists vchord, so set `CNPG_MAJOR: "19"` in `postBuild.substitute`. Create the extension in the database with a CNPG `Database` CR (`extensions: [{name: vchord}]`).
 
 ## Usage
 
@@ -182,11 +179,15 @@ The task takes `<ns> <cluster>` (component clusters: `<app>-pg`), the same argum
 
 ## Backups
 
-- **Schedule:** `ScheduledBackup` `s3://backups/cloudnative-pg` (shared across all consumers) with `schedule: "@daily"` and `immediate: true` — first backup runs shortly after the ScheduledBackup is created, then daily at midnight. `immediate` fires only once per ScheduledBackup (while `status.lastCheckTime` is empty): after a Cluster recreate that keeps the ScheduledBackup, run `mise run //kubernetes:pg-initial-backup <ns> <app>-pg` for a base backup on the new timeline.
+- **Schedule:** `ScheduledBackup` `${APP}-daily` with `schedule: "@daily"` and `immediate: true` — first backup runs shortly after the ScheduledBackup is created, then daily at midnight. `immediate` fires only once per ScheduledBackup (while `status.lastCheckTime` is empty): after a Cluster recreate that keeps the ScheduledBackup, run `mise run //kubernetes:pg-initial-backup <ns> <app>-pg` for a base backup on the new timeline.
 - **Method:** `plugin` via `barman-cloud.cloudnative-pg.io` (Barman Cloud plugin). Both base backups and WAL archiving go through the same `ObjectStore`.
-- **WAL archiving:** continuous via the plugin sidecar (`isWALArchiver: true`, `maxParallel: 4`, bzip2). Enables PITR within the retention window.
-- **Retention:** `7d` (`retentionPolicy: 7d` on the `ObjectStore`; `ScheduledBackup` uses `backupOwnerReference: self` so Backups are owned by (and pruned with) the ScheduledBackup, not the Cluster).
-- **Backend:** QNAP MinIO at `http://qnap.internal:9000` (`s3://backups/cloudnative-pg`, shared; per-app isolation via `serverName` `${APP}`), credentials from Bitwarden item `cloudnative-pg` via `${APP}-s3`.
+- **WAL archiving:** continuous via the plugin sidecar (`isWALArchiver: true`, `maxParallel: 4`, zstd). Enables PITR within the retention window.
+- **Retention:** `30d` (`retentionPolicy: 30d` on the `ObjectStore`; `ScheduledBackup` uses `backupOwnerReference: self` so Backups are owned by (and pruned with) the ScheduledBackup, not the Cluster).
+- **Changing the destination or `serverName` (or `CNPG_MAJOR`) on a running cluster:** the cluster keeps running and archives WAL to the new location, but that location has no base backup yet, so a rebuild cannot recover from it and `PostgresBackupTooOld` fires within about an hour (the plugin reports the missing backup as timestamp 0). Run `mise run //kubernetes:pg-initial-backup <ns> <app>-pg` right after the change rolls out.
+- **Bucket:** `db-backups` has object lock (governance, 30 days) and versioning, so barman's deletions only add delete markers until the lock runs out; an ILM rule then expires the old versions (`terraform/minio/configuration/10-buckets.tf`). Backups from before the move are in the legacy `backups` bucket, which can be removed once `db-backups` holds 30 days.
+- **Backend:** QNAP MinIO at `http://qnap.internal:9000` (`s3://db-backups/cloudnative-pg/${APP}/`, one folder per app; each major archives to its own `serverName` `pg${CNPG_MAJOR}`), credentials from Bitwarden item `cloudnative-pg` via `${APP}-s3`.
+- **Alerts:** `PostgresWALArchivingFailing` and `PostgresBackupTooOld` (both critical; the latter fires with no base backup in 36h) live in `kubernetes/apps/database/cloudnative-pg/barman-cloud/prometheusrule.yaml`.
+- **Before a planned rebuild:** run `kubectl cnpg psql <app>-pg -n <ns> -- -c 'select pg_switch_wal();'` and then `mise run //kubernetes:pg-initial-backup <ns> <app>-pg`, so the latest WAL and a fresh base backup are in the ObjectStore before the Cluster/PVC is deleted.
 - **On-demand:** `mise run //kubernetes:pg-initial-backup <ns> <app>-pg` or `kubectl apply` a `Backup` CR as above. Check `kubectl get backup -n <ns>` and `kubectl cnpg status <app>-pg -n <ns>`.
 
 ## Connecting
@@ -265,7 +266,7 @@ Point apps at `<app>-pooler-rw.<ns>.svc.cluster.local:5432` when using the poole
 
 ### `dependsOn` (label-injected operators)
 
-Consumers declare the manual `external-secrets-store` (`external-secrets`) entry (every consumer ships its own `externalsecret.yaml`) plus any app-specific deps in `spec.dependsOn`; the root `flux-system` Kustomization (label `components.postgres/enabled=true`) injects `external-secrets-store` (`external-secrets`) first, then `barman-cloud` and `cloudnative-pg` (both `database`) via JSON6902 (intentional duplicate — Flux tolerates the redundant Ready check):
+Consumers declare the manual `external-secrets-store` (`external-secrets`) entry (every consumer ships its own `externalsecret.yaml`) plus any app-specific deps in `spec.dependsOn`; the root `flux-system` Kustomization (label `components.postgres/enabled=true`) injects `external-secrets-store` (`external-secrets`) first, then `barman-cloud`, `cloudnative-pg` and `cloudnative-pg-catalog` (all `database`) via JSON6902 (intentional duplicate — Flux tolerates the redundant Ready check):
 
 ```yaml
 # kubernetes/apps/<ns>/<app>/ks.yaml — what you write
@@ -288,6 +289,8 @@ spec:
         - name: barman-cloud
           namespace: database # injected
         - name: cloudnative-pg
+          namespace: database # injected
+        - name: cloudnative-pg-catalog
           namespace: database # injected
 ```
 
@@ -325,7 +328,7 @@ After wiring a new consumer (or after changing CNP / ObjectStore):
     # e.g. mise run //kubernetes:render-local-ks default pstream-backend
     ```
 
-    Confirm rendered `Cluster` is named `<app>-pg` and has `bootstrap.recovery.source: <app>-backup`, `serverName: <app>`, `barmanObjectName: <app>`, `size: <POSTGRES_STORAGE_SIZE>`, and `ObjectStore` `destinationPath: s3://backups/cloudnative-pg` (shared across all consumers).
+    Confirm rendered `Cluster` is named `<app>-pg` and has `bootstrap.recovery.source: <app>-backup`, `serverName: pg<major>`, `barmanObjectName: <app>`, `size: <POSTGRES_STORAGE_SIZE>`, and `ObjectStore` `destinationPath: s3://db-backups/cloudnative-pg/<app>/`.
 
 2. **Hubble drops — zero policy denies:**
 
@@ -344,7 +347,7 @@ After wiring a new consumer (or after changing CNP / ObjectStore):
     kubectl -n <ns> cnpg status <app>-pg   # or kubectl cnpg status <app>-pg -n <ns>
     ```
 
-    `phase: Cluster in healthy state`, `instances: 1`, image `ghcr.io/cloudnative-pg/postgresql:18.6`.
+    `phase: Cluster in healthy state`, `instances: 1`, image matching the `postgresql` catalog entry for `CNPG_MAJOR`.
 
 4. **Backup CR:**
 
@@ -355,7 +358,7 @@ After wiring a new consumer (or after changing CNP / ObjectStore):
     kubectl -n <ns> get objectstore <app> -o yaml
     ```
 
-    `Backup` should reach `Completed`; `ObjectStore` `status` shows last backup; S3 prefix `s3://backups/cloudnative-pg` (shared prefix with per-app `serverName` `${APP}`) contains the backup on QNAP (`http://qnap.internal:9000`).
+    `Backup` should reach `Completed`; `ObjectStore` `status` shows last backup; S3 folder `s3://db-backups/cloudnative-pg/<app>/pg<major>/` contains the backup on QNAP (`http://qnap.internal:9000`).
 
 5. **Secret & service:**
 
