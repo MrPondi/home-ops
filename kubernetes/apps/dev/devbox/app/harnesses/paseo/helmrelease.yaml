@@ -12,7 +12,7 @@ spec:
           paseo:
             image:
               repository: ghcr.io/mrpondi/devbox-paseo
-              tag: rolling@sha256:00d6fa40a7aa08cd49cd10bcbba3368eaade79fe00db8fa3e7cec42d095ad4fd
+              tag: rolling@sha256:b5c297bf13070da4b8e32ed98ad648fa31fec1bd39e74d38630a9358ca59a7ca
             env:
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:

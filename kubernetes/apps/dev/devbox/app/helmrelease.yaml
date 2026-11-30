@@ -21,7 +21,7 @@ spec:
           tools-seed:
             image: &image
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:4fc4531f6c13db40e4cafd23ab1efb81c0545860cdb3d76d094a58b368a1c0aa
+              tag: rolling@sha256:85bb1e19568c48a81d234688d1efa5da8bb9781317b9baa7d5b8b3827d96a4a1
             command:
               - /bin/bash
               - -euc
