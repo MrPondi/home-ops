@@ -19,7 +19,7 @@ resources:
   # - ./fixly-bot/ks.yaml
   - ./home-assistant/ks.yaml
   - ./homepage/ks.yaml
-  - ./mosquitto/ks.yaml
+  # - ./mosquitto/ks.yaml
   - ./nextcloud/ks.yaml
   - ./pelican/ks.yaml
   - ./pstream/ks.yaml

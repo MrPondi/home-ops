@@ -43,6 +43,14 @@ spec:
                   httpGet: *httpGet
                   timeoutSeconds: 5
                   failureThreshold: 5
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *httpGet
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true

@@ -19,15 +19,15 @@ spec:
         - ports:
             - port: "80"
               protocol: TCP
-  egress:
-    # MQTT broker (mosquitto)
-    - toEndpoints:
+    # Home Assistant Z-Wave JS integration (websocket server)
+    - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: mosquitto
+            app.kubernetes.io/name: home-assistant
       toPorts:
         - ports:
-            - port: "1883"
+            - port: "3000"
               protocol: TCP
+  egress:
     # npm registry for add-on installs (internet; wire name carries search suffix)
     - toFQDNs:
         - matchName: registry.npmjs.org
