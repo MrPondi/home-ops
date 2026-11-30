@@ -210,6 +210,9 @@ spec:
           enabled: true
         rules:
           enabled: true
+          # The chart's toYaml renders an empty map as an invalid {} line
+          additionalLabels:
+            app.kubernetes.io/part-of: nextcloud
       grafana:
         dashboards:
           enabled: true
