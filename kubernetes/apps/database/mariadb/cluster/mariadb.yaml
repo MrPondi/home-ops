@@ -31,12 +31,13 @@ spec:
     innodb_buffer_pool_size=1600MB
     max_allowed_packet=1GB
     log_warnings=0
+  # Immutable once created: point it at db-backups when the cluster is rebuilt
   bootstrapFrom:
     s3:
       accessKeyIdSecretKeyRef:
         name: mariadb-secret
         key: MINIO_ACCESS_KEY
-      bucket: db-backups
+      bucket: backups
       endpoint: qnap.internal:9000
       prefix: mariadb
       secretAccessKeySecretKeyRef:
