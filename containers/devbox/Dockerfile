@@ -1,13 +1,4 @@
 # syntax=docker/dockerfile:1
-# Devbox images, one Dockerfile with a target per container:
-#   devbox  the shared workstation: agent CLIs, Docker CLI (talks to the dind sidecar), gh, mise, the Homebrew seed
-#           and sshd for VS Code Remote-SSH. Its default command runs sshd.
-#   paseo   devbox + the Paseo daemon (harness sidecar).
-# Harnesses start the agents as child processes in their own container, so every harness target builds FROM devbox
-# and its agents find the same tools. The user is paseo (uid 1000, home /home/paseo): the home path predates the
-# split (the image used to be based on ghcr.io/getpaseo/paseo) and absolute paths on the home PVC depend on it
-# (~/.claude/projects keys, git worktrees, compose bind mounts inside dind).
-# Node 22 like upstream Paseo's image (the one Paseo is tested on); it still ships yarn and corepack
 FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS devbox
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
@@ -26,7 +17,6 @@ ARG HOMEBREW_VERSION=7.0.17
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Agent config dirs on the home PVC; sshd_config SetEnv mirrors these for SSH/VS Code sessions
 ENV HOME=/home/paseo \
     CLAUDE_CONFIG_DIR=/home/paseo/.claude \
     CODEX_HOME=/home/paseo/.codex \
@@ -35,14 +25,12 @@ ENV HOME=/home/paseo \
     XDG_DATA_HOME=/home/paseo/.local/share \
     XDG_STATE_HOME=/home/paseo/.local/state
 
-# The node image's uid/gid 1000 user becomes paseo
 RUN set -eux; \
     groupmod --new-name paseo node; \
     usermod --login paseo --home /home/paseo --move-home --shell /bin/bash node; \
     mkdir -p "${CLAUDE_CONFIG_DIR}" "${CODEX_HOME}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; \
     chown -R paseo:paseo /home/paseo
 
-# Docker CE CLI (+ buildx/compose) and GitHub CLI apt repos
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl; \
@@ -95,7 +83,6 @@ RUN set -eux; \
     docker --version; \
     docker compose version
 
-# mise; tools land in MISE_DATA_DIR on the devbox-tools PVC
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
       amd64) mise_arch=x64 ;; \
@@ -112,7 +99,6 @@ RUN set -eux; \
     rm -rf "${tmp}"; \
     mise --version
 
-# Homebrew seed, copied onto the devbox-tools PVC by the tools-seed init container
 RUN set -eux; \
     brew_dir=/home/linuxbrew/.linuxbrew; \
     mkdir -p "${brew_dir}/bin" /home/linuxbrew/mise; \
@@ -138,31 +124,3 @@ USER 1000:1000
 WORKDIR /home/paseo
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/usr/local/bin/devbox-sshd"]
-
-FROM devbox AS paseo
-
-# renovate: datasource=npm depName=@getpaseo/cli
-ARG PASEO_VERSION=0.18.1
-
-USER root
-
-# Upstream's image env; ONNXRUNTIME_NODE_INSTALL skips the onnxruntime download
-ENV ONNXRUNTIME_NODE_INSTALL=skip \
-    PASEO_HOME=/home/paseo/.paseo \
-    PASEO_LISTEN=0.0.0.0:6767 \
-    PASEO_LOG_FORMAT=json \
-    PASEO_LOG_LEVEL=info \
-    PASEO_WEB_UI_ENABLED=true
-
-# Same layout as upstream's image: cli and server installed side by side at one version (the server, which also
-# serves the web UI, would otherwise land nested under the cli package)
-RUN set -eux; \
-    npm install -g --cache /tmp/npm-cache \
-      "@getpaseo/cli@${PASEO_VERSION}" \
-      "@getpaseo/server@${PASEO_VERSION}"; \
-    rm -rf /tmp/npm-cache; \
-    node --check /usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js
-
-USER 1000:1000
-EXPOSE 6767
-CMD ["node", "/usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js"]

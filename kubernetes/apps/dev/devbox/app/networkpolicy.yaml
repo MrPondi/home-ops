@@ -8,9 +8,8 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: *name
-  # harness routes come from each harness's own CNP (harnesses/*/networkpolicy.yaml)
   ingress:
-    # SSH via LoadBalancer 10.0.30.134 (devbox.pondi.dev): LAN, VPN and mgmt clients
+    # SSH from LAN, VPN and mgmt
     - fromCIDR:
         - 10.0.30.0/24
         - 10.0.199.0/24
@@ -20,7 +19,7 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
-    # internet on all ports; RFC1918 blocked so agents and dind can't reach the LAN, cluster or MinIO
+    # internet, no RFC1918
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:

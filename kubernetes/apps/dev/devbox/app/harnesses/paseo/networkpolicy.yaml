@@ -1,6 +1,5 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
-# Additive to ../../networkpolicy.yaml (same endpoints): only the Paseo route
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
