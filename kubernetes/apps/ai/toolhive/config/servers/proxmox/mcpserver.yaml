@@ -17,8 +17,8 @@ spec:
       value: root@pam
     - name: PROXMOX_VERIFY_SSL
       value: "false"
-    - name: TOOL_ROUTING
-      value: "true"
+    - name: TOOL_ROUTING # ToolHive's vMCP already does tool routing; in-server routing needs fastembed + HF downloads
+      value: "false"
     - name: PROXMOX_READ_ONLY
       value: "true"
   secrets:
