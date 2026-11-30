@@ -3,9 +3,8 @@
 When a chart version or a HelmRelease's values change, render the
 HelmRelease with this repository's values, from the repository root.
 
-This repository pins flate v0.6.5 (`.mise/config.toml`, `.kritika.yaml`).
-Upstream's version of this file is written for flate 0.7.x, which cannot
-render this repository's layout yet; keep to the commands below.
+This repository pins flate v0.8.1 (`.mise/config.toml`, `.kritika.yaml`,
+`FLATE_VERSION` in `.github/workflows/ci.yaml`).
 
 Render from the whole tree and name the namespace. Nearly every
 Kustomization here depends on one in another namespace
@@ -20,18 +19,14 @@ flate build hr <name> -n <namespace> --path kubernetes/apps --no-progress
 A render takes under a second and about 400 MB.
 
 kritika's checkout has no git history, so only the head renders. With
-history, do not use `flate diff --base`: v0.6.5 materializes only part of
-the base revision here and fails to find `kubernetes/apps`. Render the base
-from a worktree and diff the two renders:
+history, diff the namespace's HelmReleases against the base revision:
 
 ```
-tmp=$(mktemp -d)
-git worktree add --detach "$tmp/base" origin/main
-flate build hr <name> -n <namespace> --path "$tmp/base/kubernetes/apps" --no-progress > "$tmp/base.yaml"
-flate build hr <name> -n <namespace> --path kubernetes/apps --no-progress > "$tmp/head.yaml"
-diff -u "$tmp/base.yaml" "$tmp/head.yaml"
-git worktree remove --force "$tmp/base"
+flate diff hr -n <namespace> --path kubernetes/apps --base origin/main -o diff --no-progress
 ```
+
+To compare with a checkout instead of a revision, pass its directory as
+`--path-orig <dir>/kubernetes/apps` in place of `--base`.
 
 flate reports every failure in the namespace, not only the requested
 HelmRelease's, and exits nonzero for any of them. Only a failure the change
