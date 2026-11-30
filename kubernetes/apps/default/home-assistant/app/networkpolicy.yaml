@@ -28,6 +28,17 @@ spec:
         - ports:
             - port: "8123"
               protocol: TCP
+    # MCP toolhive hass server (ai)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            k8s:toolhive: "true"
+            k8s:toolhive-name: hass
+            k8s:app: hass
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
   egress:
     # Internet (widgets, APIs)
     - toCIDRSet:
