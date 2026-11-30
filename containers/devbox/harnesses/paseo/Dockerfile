@@ -22,4 +22,4 @@ RUN set -eux; \
 
 USER 1000:1000
 EXPOSE 6767
-CMD ["node", "/usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js"]
+CMD ["/usr/local/bin/node", "/usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js"]
