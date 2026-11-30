@@ -1,11 +1,11 @@
 # devbox
 
-A headless dev box. Harness sidecars ([Paseo](https://paseo.sh) and [T3 Code](https://t3.codes)) run coding agents (claude, codex, opencode) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
+A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https://paseo.sh) is available but disabled) run coding agents (claude, codex, opencode) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
 
 Images, built from [`containers/devbox/`](../../../../containers/devbox/) with `docker buildx bake` (`docker-bake.hcl`) by `.github/workflows/devbox-image.yaml`:
 
 - `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs, Docker CLI, gh, mise, the Homebrew seed and sshd.
-- `ghcr.io/mrpondi/devbox-paseo` (`harnesses/paseo/Dockerfile`): `devbox` plus the Paseo daemon.
+- `ghcr.io/mrpondi/devbox-paseo` (`harnesses/paseo/Dockerfile`): `devbox` plus the Paseo daemon (still built; its component is disabled).
 - `ghcr.io/mrpondi/devbox-t3code` (`harnesses/t3code/Dockerfile`): `devbox` plus the `t3` server (release tarball, pinned).
 
 A harness starts its agents as child processes in its own container, so every harness Dockerfile starts `FROM devbox`; bake supplies that as a named context pointing at the base target of the same build. A new harness is a `harnesses/<name>/Dockerfile` plus a target in `docker-bake.hcl`.
@@ -16,14 +16,14 @@ One StatefulSet pod (`devbox-0`) with these containers:
 
 | Container | What it does                                                                                                                             |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `devbox`  | sshd on `:2222` as uid 1000. LoadBalancer `10.0.30.134` / `devbox.pondi.dev:22`. Public keys only.                                       |
+| `devbox`  | sshd on `:2222` as `dev` (uid 1000). LoadBalancer `10.0.30.134` / `devbox.pondi.dev:22`. Public keys only.                               |
 | `dind`    | `docker:dind`, **privileged**. Runs the dockerd that devcontainers and compose stacks use. Socket: `/run/dind/docker.sock` (group 1000). |
-| `paseo`   | Harness: the Paseo daemon on `:6767`, exposed as `https://paseo.pondi.dev` (envoy-internal, password auth).                              |
+| `paseo`   | Harness (**disabled**): the Paseo daemon on `:6767`, exposed as `https://paseo.pondi.dev` (envoy-internal, password auth).               |
 | `t3code`  | Harness: `t3 serve` on `:3773`, exposed as `https://t3.pondi.dev` (envoy-internal, device pairing).                                      |
 
 Volumes:
 
-- **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/paseo` in **every** container. It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical in every container, because dockerd resolves bind mounts inside the dind container. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
+- **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/dev` in **every** container. It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical in every container, because dockerd resolves bind mounts inside the dind container. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
 - **`docker-devbox-0`** (100Gi, **not backed up**): `/var/lib/docker`. It holds images, build cache and compose volumes, including the dev MariaDB data.
 
 Network (`dev` is a fail-closed namespace):
@@ -33,7 +33,7 @@ Network (`dev` is a fail-closed namespace):
 
 ## Harnesses
 
-Each harness is a kustomize component in [`app/harnesses/`](./app/harnesses/): a patch that adds its container (and its `devbox-tools` mount) to the HelmRelease, its Service and HTTPRoute, and an additive CNP for its port. [`app/kustomization.yaml`](./app/kustomization.yaml) lists the enabled ones under `components`. Comment one out to stop running it; enable several to run them side by side.
+Each harness is a kustomize component in [`app/harnesses/`](./app/harnesses/): a patch that adds its container (and its `devbox-tools` mount) to the HelmRelease, its Service and HTTPRoute, and an additive CNP for its port. [`app/kustomization.yaml`](./app/kustomization.yaml) lists the enabled ones under `components` (currently only `t3code`). Comment one out to stop running it; enable several to run them side by side.
 
 Turning a harness on or off is an in-place upgrade of the `devbox` HelmRelease: the pod restarts with the new set of containers, and the PVCs and kopiur backups stay as they are. Agents running at that moment are killed. Each harness keeps its own state on the home PVC (`~/.paseo` for Paseo, `~/.t3` for T3 Code), so it picks up where it left off when re-enabled. Harnesses share logins, `~/workspace`, Docker and tools, but not each other's agents or threads; don't point two of them at the same checkout at once.
 
@@ -42,13 +42,13 @@ Turning a harness on or off is an in-place upgrade of the `devbox` HelmRelease: 
 Bitwarden item `devbox` → Secret `devbox-secret`:
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: the Claude Code subscription token from `claude setup-token`. Every harness container gets it as an env var, so every agent a harness starts inherits it. sshd clears the container env for sessions, so the devbox container's startup script writes the token to `~/.ssh/environment`, and `PermitUserEnvironment` lets only that name through. SSH and VS Code terminals get it that way. No `claude /login` is needed.
-- `PASEO_PASSWORD`: the password the Paseo clients use.
+- `PASEO_PASSWORD`: the password the Paseo clients use (kept so the Paseo harness can be re-enabled).
 - `SSH_AUTHORIZED_KEYS`: one public key per line. `~/.ssh/authorized_keys` is rewritten from it every time the devbox container starts, so keys added by hand don't survive a restart.
 
 ## First run
 
 ```sh
-ssh paseo@devbox.pondi.dev
+ssh dev@devbox.pondi.dev
 claude            # already authenticated via CLAUDE_CODE_OAUTH_TOKEN; first run only does onboarding
 codex login       # optional, stored in ~/.codex
 gh auth login && gh auth setup-git
@@ -60,9 +60,9 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
 
 ## Clients
 
-- **Paseo app (desktop or mobile):** Settings → Add host. Choose either:
+- **Paseo app (desktop or mobile, only with the Paseo harness enabled):** Settings → Add host. Choose either:
     - a direct connection to `https://paseo.pondi.dev` with `PASEO_PASSWORD`, or
-    - Remote SSH: `ssh://paseo@devbox.pondi.dev?daemonPort=6767`.
+    - Remote SSH: `ssh://dev@devbox.pondi.dev?daemonPort=6767`.
       Off-LAN, connect the UniFi VPN first. `PASEO_RELAY_ENABLED` is `"true"`, so the Paseo relay is on as well.
 - **T3 Code app (desktop, mobile or `app.t3.codes`):** there's no shared password; each device pairs once. Create a one-time pairing link for the public URL (the link `t3 serve` logs at startup points at the pod IP):
 
@@ -72,17 +72,17 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
 
     Open the printed `Pair URL` on the device (or paste it into the app). Treat it like a password. Off-LAN, connect the UniFi VPN first; T3 Connect (the hosted relay) isn't set up. Manage or revoke devices under Settings → Sharing & access, or with `t3 auth session list/revoke` in the same container.
 
-    **Open in VS Code** from the desktop app links to `ssh-remote+paseo@devbox-0.local` (sshd also listens on :22 inside the pod, which makes T3 advertise it). Map that name in the SSH config VS Code uses:
+    **Open in VS Code** from the desktop app links to `ssh-remote+dev@devbox-0.local` (sshd also listens on :22 inside the pod, which makes T3 advertise it). Map that name in the SSH config VS Code uses:
 
     ```
     Host devbox-0.local
       HostName devbox.pondi.dev
-      User paseo
+      User dev
     ```
 
     Don't add an SSH route to the environment in T3 instead: T3 would launch its own server over SSH in the `devbox` container, on the same `~/.t3` state as the running one.
 
-- **VS Code:** use Remote-SSH to `paseo@devbox.pondi.dev`, open `~/workspace/<project>`, then run "Dev Containers: Reopen in Container". Forwarded ports (e.g. Frappe :8000) go through the SSH tunnel.
+- **VS Code:** use Remote-SSH to `dev@devbox.pondi.dev`, open `~/workspace/<project>`, then run "Dev Containers: Reopen in Container". Forwarded ports (e.g. Frappe :8000) go through the SSH tunnel.
 
 ## Multiple projects
 
@@ -94,7 +94,7 @@ Capacity: `dind` is limited to 12Gi, which fits about 3–4 running Frappe stack
 
 ## Frappe
 
-Agents run in their harness container (e.g. `paseo`), not inside the devcontainer. They edit the same files, but they reach bench through the compose stack. Put this in each project's `AGENTS.md`/`CLAUDE.md`:
+Agents run in their harness container (e.g. `t3code`), not inside the devcontainer. They edit the same files, but they reach bench through the compose stack. Put this in each project's `AGENTS.md`/`CLAUDE.md`:
 
 ```sh
 docker compose -f .devcontainer/docker-compose.yml exec -w /workspace/development/frappe-bench frappe bench --site <site> run-tests --app <app>

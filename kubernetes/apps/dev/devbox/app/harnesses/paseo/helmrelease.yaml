@@ -12,7 +12,7 @@ spec:
           paseo:
             image:
               repository: ghcr.io/mrpondi/devbox-paseo
-              tag: rolling@sha256:b5c297bf13070da4b8e32ed98ad648fa31fec1bd39e74d38630a9358ca59a7ca
+              tag: rolling@sha256:bedf8a7da6d35e0378f8eb35d8580bd7bdf4f276f1233fec0208b54d46e77250
             env:
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
@@ -62,7 +62,7 @@ spec:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
               readOnlyRootFilesystem: false
-            workingDir: /home/paseo
+            workingDir: /home/dev
     persistence:
       tools:
         advancedMounts:

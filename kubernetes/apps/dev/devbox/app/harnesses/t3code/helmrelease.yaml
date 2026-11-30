@@ -12,7 +12,7 @@ spec:
           t3code:
             image:
               repository: ghcr.io/mrpondi/devbox-t3code
-              tag: rolling@sha256:10d123cae6b40ed6364f9d24ff21bbb4b32617c8ec4d95b77d16cd2b04dbb776
+              tag: rolling@sha256:01e7ccf5b5dfc4e081ed5b16d85ed336fbfd425c59877d7d157f529891936fae
             env:
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
@@ -56,7 +56,7 @@ spec:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
               readOnlyRootFilesystem: false
-            workingDir: /home/paseo
+            workingDir: /home/dev
     persistence:
       tools:
         advancedMounts:
