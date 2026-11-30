@@ -13,8 +13,8 @@ spec:
         memory: 300Mi
   configuration:
     data:
-      compression: bzip2
-    destinationPath: s3://backups/cloudnative-pg
+      compression: zstd
+    destinationPath: s3://backups/cloudnative-pg/${APP}/
     endpointURL: http://qnap.internal:9000
     s3Credentials:
       accessKeyId:
@@ -24,6 +24,6 @@ spec:
         name: ${APP}-s3
         key: MINIO_SECRET_KEY
     wal:
-      compression: bzip2
+      compression: zstd
       maxParallel: 4
-  retentionPolicy: 7d
+  retentionPolicy: 30d

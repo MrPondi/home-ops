@@ -25,8 +25,12 @@ spec:
         isWALArchiver: true
         parameters:
           barmanObjectName: ${APP}
-          serverName: ${APP}
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+          serverName: pg${CNPG_MAJOR:=18}
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    major: ${CNPG_MAJOR:=18}
+    name: postgresql
   instances: 1
   enablePDB: false # Not for single node clusters
   managed:
@@ -40,7 +44,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: ${APP}
-        serverName: ${APP}
+        serverName: pg${CNPG_MAJOR:=18}
   postgresql:
     parameters:
       max_connections: "300"
