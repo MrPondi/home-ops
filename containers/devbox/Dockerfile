@@ -12,7 +12,7 @@ ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=github-releases depName=jdx/mise
 ARG MISE_VERSION=v2026.11.15
 # renovate: datasource=github-tags depName=Homebrew/brew
-ARG HOMEBREW_VERSION=7.0.17
+ARG HOMEBREW_VERSION=7.0.18
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
