@@ -10,5 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 5.3.0
-  url: oci://ghcr.io/bjw-s-labs/helm/app-template
+    digest: sha256:9775d0155a583997b99dc3a25214c90b5bfac00e10a4b8cb4f8595e04137fff7
+    tag: 0.0.0-master
+  url: oci://ghcr.io/recyclarr/charts-dev/recyclarr
