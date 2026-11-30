@@ -17,19 +17,19 @@ ARG HOMEBREW_VERSION=7.0.18
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-ENV HOME=/home/paseo \
-    CLAUDE_CONFIG_DIR=/home/paseo/.claude \
-    CODEX_HOME=/home/paseo/.codex \
-    XDG_CACHE_HOME=/home/paseo/.cache \
-    XDG_CONFIG_HOME=/home/paseo/.config \
-    XDG_DATA_HOME=/home/paseo/.local/share \
-    XDG_STATE_HOME=/home/paseo/.local/state
+ENV HOME=/home/dev \
+    CLAUDE_CONFIG_DIR=/home/dev/.claude \
+    CODEX_HOME=/home/dev/.codex \
+    XDG_CACHE_HOME=/home/dev/.cache \
+    XDG_CONFIG_HOME=/home/dev/.config \
+    XDG_DATA_HOME=/home/dev/.local/share \
+    XDG_STATE_HOME=/home/dev/.local/state
 
 RUN set -eux; \
-    groupmod --new-name paseo node; \
-    usermod --login paseo --home /home/paseo --move-home --shell /bin/bash node; \
+    groupmod --new-name dev node; \
+    usermod --login dev --home /home/dev --move-home --shell /bin/bash node; \
     mkdir -p "${CLAUDE_CONFIG_DIR}" "${CODEX_HOME}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"; \
-    chown -R paseo:paseo /home/paseo
+    chown -R dev:dev /home/dev
 
 RUN set -eux; \
     apt-get update; \
@@ -105,7 +105,7 @@ RUN set -eux; \
     git clone --depth 1 --branch "${HOMEBREW_VERSION}" https://github.com/Homebrew/brew "${brew_dir}/Homebrew"; \
     ln -s ../Homebrew/bin/brew "${brew_dir}/bin/brew"; \
     chown -R 1000:1000 /home/linuxbrew; \
-    runuser -u paseo -- "${brew_dir}/bin/brew" --version
+    runuser -u dev -- "${brew_dir}/bin/brew" --version
 
 COPY rootfs/ /
 RUN set -eux; \
@@ -121,6 +121,6 @@ ENV DISABLE_AUTOUPDATER=1 \
     PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:${PATH}
 
 USER 1000:1000
-WORKDIR /home/paseo
+WORKDIR /home/dev
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/usr/local/bin/devbox-sshd"]

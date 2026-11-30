@@ -26,7 +26,7 @@ RUN set -eux; \
     ln -s /opt/t3code/t3 /usr/local/bin/t3; \
     t3 --version
 
-ENV T3CODE_HOME=/home/paseo/.t3 \
+ENV T3CODE_HOME=/home/dev/.t3 \
     T3CODE_HOST=0.0.0.0 \
     T3CODE_NO_BROWSER=1 \
     T3CODE_PORT=3773

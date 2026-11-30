@@ -7,7 +7,7 @@ ARG PASEO_VERSION=0.18.2
 USER root
 
 ENV ONNXRUNTIME_NODE_INSTALL=skip \
-    PASEO_HOME=/home/paseo/.paseo \
+    PASEO_HOME=/home/dev/.paseo \
     PASEO_LISTEN=0.0.0.0:6767 \
     PASEO_LOG_FORMAT=json \
     PASEO_LOG_LEVEL=info \

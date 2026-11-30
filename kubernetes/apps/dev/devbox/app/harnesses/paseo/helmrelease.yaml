@@ -62,7 +62,7 @@ spec:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
               readOnlyRootFilesystem: false
-            workingDir: /home/paseo
+            workingDir: /home/dev
     persistence:
       tools:
         advancedMounts:

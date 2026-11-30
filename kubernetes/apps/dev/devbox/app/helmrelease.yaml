@@ -137,7 +137,7 @@ spec:
                 kind: Restore
                 name: "{{ .Release.Name }}"
               globalMounts:
-                - path: /home/paseo
+                - path: /home/dev
             - name: docker
               accessMode: ReadWriteOnce
               size: 100Gi
