@@ -19,29 +19,8 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
-    # Talos API (apid) on the node: talosctl, `mise run //bootstrap:kubeconfig`
+    # Everything: cluster, node (kube/Talos API), LAN and internet. The devbox already holds
+    # cluster and Talos admin credentials, so egress filtering adds no real boundary; the
+    # destinations' own ingress policies still apply.
     - toEntities:
-        - host
-        - remote-node
-      toPorts:
-        - ports:
-            - port: "50000"
-              protocol: TCP
-    # ToolHive mcp-gateway-internal vMCP (ai, anonymous auth)
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: ai
-            k8s:app.kubernetes.io/instance: mcp-gateway-internal
-            k8s:app.kubernetes.io/name: virtualmcpserver
-      toPorts:
-        - ports:
-            - port: "4483"
-              protocol: TCP
-    # internet, no RFC1918
-    - toCIDRSet:
-        - cidr: 0.0.0.0/0
-          except:
-            - 10.0.0.0/8
-            - 169.254.0.0/16
-            - 172.16.0.0/12
-            - 192.168.0.0/16
+        - all
