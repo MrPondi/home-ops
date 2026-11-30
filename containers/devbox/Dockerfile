@@ -10,7 +10,7 @@ ARG DEVCONTAINERS_CLI_VERSION=0.91.0
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=github-releases depName=jdx/mise
-ARG MISE_VERSION=v2026.11.15
+ARG MISE_VERSION=v2026.11.16
 # renovate: datasource=github-tags depName=Homebrew/brew
 ARG HOMEBREW_VERSION=7.0.18
 
