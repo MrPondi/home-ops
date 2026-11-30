@@ -28,3 +28,8 @@ spec:
       expr: |-
         status.conditions.filter(c, c.type == "Ready").all(c, c.status == "True") &&
         status.conditions.filter(c, c.type == "Schedulable").all(c, c.status == "True")
+  silences:
+    - matchers:
+        - name: alertname
+          value: Watchdog|(TalosUpgrade|KubernetesUpgrade|Tuppr|UpgradeJob).*
+          matchType: "!~"
