@@ -32,11 +32,11 @@ spec:
           roleMappingExpr: '"admin" in claims ? "admin" : "member"'
           scopes: [openid, email, profile, gitops]
       review:
-        approve: true
+        approve:
+          risk: medium
         model: litellm/free-pool
       confidence:
         model: litellm/free-pool
-        risk: medium
         threshold: 4
       embedding:
         dims: 1024

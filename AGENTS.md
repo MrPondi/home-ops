@@ -403,7 +403,7 @@ Hosted Renovate never merges by itself: `.renovaterc.json5` sets `automergeType:
 4. Non-eligible PRs get `@MrPondi` as reviewer at creation.
 5. **Exception: Grafana dashboards** (`custom.grafana-dashboards`) are branch-automerged straight to `main`: no PR, no kritika review, no checks (`ignoreTests`). This works only because the Renovate app (integration 2740) is an `always` bypass actor on the main ruleset.
 
-Kritika approves when score ≥ `confidence.threshold` (4: no P0/P1 finding) **and** risk ≤ `confidence.risk` (`medium`). Both are set in `kubernetes/apps/kritika-system/kritika/app/helmrelease.yaml`. The `Kritika / Review` status passes whatever the risk, so the approval review is the only gate.
+Kritika approves when score ≥ `confidence.threshold` (4: no P0/P1 finding) **and** risk ≤ `review.approve.risk` (`medium`; open findings may be at most P2, the `review.approve.findings` default). Both are set in `kubernetes/apps/kritika-system/kritika/app/helmrelease.yaml`. The `Kritika / Review` status passes whatever the risk, so the approval review is the only gate.
 
 Rules:
 
