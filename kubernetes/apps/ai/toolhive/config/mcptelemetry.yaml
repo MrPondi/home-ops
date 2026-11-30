@@ -13,8 +13,6 @@ apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: mcp-gateway
-  labels:
-    release: kube-prometheus-stack
 spec:
   podTargetLabels:
     - app.kubernetes.io/instance

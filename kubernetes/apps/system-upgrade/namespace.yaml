@@ -14,11 +14,11 @@ metadata:
 spec:
   endpointSelector: {} # all pods in the namespace
   ingress:
-    # Prometheus scrape (PodMonitor/ServiceMonitor) — namespace-wide, all ports; per-app CNPs must not re-declare it
+    # vmagent scrape (PodMonitor/ServiceMonitor) — namespace-wide, all ports; per-app CNPs must not re-declare it
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/name: vmagent
   egress:
     # DNS to kube-dns pods (kube-system) — namespace-wide allow, per-app CNPs no longer carry it
     - toEndpoints:

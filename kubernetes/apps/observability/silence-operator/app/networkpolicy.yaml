@@ -9,10 +9,10 @@ spec:
     matchLabels:
       app.kubernetes.io/name: silence-operator
   egress:
-    # alertmanager silence API
+    # vmalertmanager pods: silence API
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: alertmanager
+            app.kubernetes.io/name: vmalertmanager
       toPorts:
         - ports:
             - port: "9093"

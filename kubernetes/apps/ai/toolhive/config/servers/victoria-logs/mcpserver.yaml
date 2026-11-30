@@ -21,6 +21,6 @@ spec:
     - name: MCP_LOG_LEVEL
       value: info
     - name: VL_INSTANCE_ENTRYPOINT
-      value: http://victoria-logs.observability.svc.cluster.local:9428
+      value: http://vlsingle-victoria-metrics.observability.svc.cluster.local:9428
   groupRef:
     name: mcp-tools

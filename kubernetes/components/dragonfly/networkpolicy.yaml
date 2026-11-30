@@ -28,11 +28,11 @@ spec:
         - ports:
             - port: "9999"
               protocol: TCP
-    # Prometheus metrics (PodMonitor)
+    # vmagent metrics scrape (PodMonitor)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/name: vmagent
       toPorts:
         - ports:
             - port: "9999"

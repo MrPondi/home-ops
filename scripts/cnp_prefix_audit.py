@@ -388,12 +388,12 @@ def _is_prometheus_duplicate_rule(rule: dict) -> bool:
     labels = sel.get("matchLabels") or {}
     if not isinstance(labels, dict):
         return False
-    expected = {"k8s:io.kubernetes.pod.namespace": "observability", "k8s:app.kubernetes.io/name": "prometheus"}
+    expected = {"k8s:io.kubernetes.pod.namespace": "observability", "k8s:app.kubernetes.io/name": "vmagent"}
     if labels != expected:
         return False
     if sel.get("matchExpressions"):
         return False
-    # Must have no toPorts (egress-direction rules toward prometheus must NOT match — check direction separately)
+    # Must have no toPorts (egress-direction rules toward vmagent must NOT match — check direction separately)
     tp = rule.get("toPorts")
     if tp:
         if isinstance(tp, list) and len(tp) > 0:
@@ -429,7 +429,7 @@ def check_duplicated_inherited(
     elif direction == "ingress":
         if _is_prometheus_duplicate_rule(rule):
             violations.append(
-                f"{path}: {policy_kind}/{policy_name} ingress[{idx}] duplicates inherited prometheus scrape rule (observability/prometheus, no toPorts)"
+                f"{path}: {policy_kind}/{policy_name} ingress[{idx}] duplicates inherited vmagent scrape rule (observability/vmagent, no toPorts)"
             )
 
 
