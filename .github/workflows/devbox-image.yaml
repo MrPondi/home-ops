@@ -22,9 +22,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  REGISTRY: ghcr.io/mrpondi
-
 jobs:
   build:
     name: Build
@@ -56,52 +53,31 @@ jobs:
       - name: Compute Tags
         id: tags
         run: |
-          for image in devbox devbox-paseo; do
-            tags="${REGISTRY}/${image}:sha-${GITHUB_SHA::7}"
-            if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
-              tags="${REGISTRY}/${image}:rolling,${tags}"
-            fi
-            echo "${image}=${tags}" >> "$GITHUB_OUTPUT"
-          done
+          tags="sha-${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
+            tags="rolling,${tags}"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
 
-      # The base target first: the harness targets build FROM it and reuse its layers from the builder cache
-      - name: Build and Push devbox
-        id: devbox
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # containers/devbox/docker-bake.hcl: the base and every harness image, harnesses built FROM this run's base
+      - name: Build and Push
+        id: bake
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
-          context: containers/devbox
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.description=Dev box base: agent CLIs + Docker CLI + mise/Homebrew + sshd
-          platforms: linux/amd64
+          source: ./containers/devbox
           push: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.tags.outputs.devbox }}
-          target: devbox
-
-      - name: Build and Push devbox-paseo
-        id: paseo
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: containers/devbox
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.description=Dev box Paseo harness: devbox base + Paseo daemon
-          platforms: linux/amd64
-          push: ${{ env.PUSH == 'true' }}
-          tags: ${{ steps.tags.outputs.devbox-paseo }}
-          target: paseo
+          vars: |
+            REVISION=${{ github.sha }}
+            SOURCE=${{ github.server_url }}/${{ github.repository }}
+            TAGS=${{ steps.tags.outputs.tags }}
 
       - name: Summary
         if: ${{ env.PUSH == 'true' }}
         env:
-          DEVBOX_DIGEST: ${{ steps.devbox.outputs.digest }}
-          PASEO_DIGEST: ${{ steps.paseo.outputs.digest }}
+          METADATA: ${{ steps.bake.outputs.metadata }}
         run: |
           {
             echo "| Image | Digest |"
             echo "| --- | --- |"
-            echo "| \`${REGISTRY}/devbox\` | \`${DEVBOX_DIGEST}\` |"
-            echo "| \`${REGISTRY}/devbox-paseo\` | \`${PASEO_DIGEST}\` |"
+            jq -r 'to_entries[] | select(.value["image.name"]) | "| `\(.value["image.name"] | split(",")[0] | sub(":[^:]*$"; ""))` | `\(.value["containerimage.digest"])` |"' <<< "${METADATA}"
           } >> "$GITHUB_STEP_SUMMARY"

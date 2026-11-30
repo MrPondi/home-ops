@@ -5,6 +5,7 @@ kind: Kustomization
 # Harness sidecars next to the devbox container; comment one out to stop running it
 components:
   - ./harnesses/paseo
+  - ./harnesses/t3code
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml

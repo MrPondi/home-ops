@@ -1,0 +1,9 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+# T3 Code harness: `t3 serve` sidecar + route t3.pondi.dev. Toggle it in ../../kustomization.yaml `components`.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: ./helmrelease.yaml
+resources:
+  - ./networkpolicy.yaml

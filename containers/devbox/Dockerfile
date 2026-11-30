@@ -1,12 +1,11 @@
 # syntax=docker/dockerfile:1
-# Devbox images, one Dockerfile with a target per container:
-#   devbox  the shared workstation: agent CLIs, Docker CLI (talks to the dind sidecar), gh, mise, the Homebrew seed
-#           and sshd for VS Code Remote-SSH. Its default command runs sshd.
-#   paseo   devbox + the Paseo daemon (harness sidecar).
-# Harnesses start the agents as child processes in their own container, so every harness target builds FROM devbox
-# and its agents find the same tools. The user is paseo (uid 1000, home /home/paseo): the home path predates the
-# split (the image used to be based on ghcr.io/getpaseo/paseo) and absolute paths on the home PVC depend on it
-# (~/.claude/projects keys, git worktrees, compose bind mounts inside dind).
+# Devbox base image (ghcr.io/mrpondi/devbox): the shared workstation. Agent CLIs, Docker CLI (talks to the dind
+# sidecar), gh, mise, the Homebrew seed and sshd for VS Code Remote-SSH; its default command runs sshd.
+# Harness images (harnesses/<name>/Dockerfile) build FROM this one, because a harness starts its agents as child
+# processes in its own container and they need the same tools. docker-bake.hcl wires them together.
+# The user is paseo (uid 1000, home /home/paseo): the home path predates the split (the image used to be based on
+# ghcr.io/getpaseo/paseo) and absolute paths on the home PVC depend on it (~/.claude/projects keys, git worktrees,
+# compose bind mounts inside dind).
 # Node 22 like upstream Paseo's image (the one Paseo is tested on); it still ships yarn and corepack
 FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS devbox
 
@@ -138,31 +137,3 @@ USER 1000:1000
 WORKDIR /home/paseo
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/usr/local/bin/devbox-sshd"]
-
-FROM devbox AS paseo
-
-# renovate: datasource=npm depName=@getpaseo/cli
-ARG PASEO_VERSION=0.18.1
-
-USER root
-
-# Upstream's image env; ONNXRUNTIME_NODE_INSTALL skips the onnxruntime download
-ENV ONNXRUNTIME_NODE_INSTALL=skip \
-    PASEO_HOME=/home/paseo/.paseo \
-    PASEO_LISTEN=0.0.0.0:6767 \
-    PASEO_LOG_FORMAT=json \
-    PASEO_LOG_LEVEL=info \
-    PASEO_WEB_UI_ENABLED=true
-
-# Same layout as upstream's image: cli and server installed side by side at one version (the server, which also
-# serves the web UI, would otherwise land nested under the cli package)
-RUN set -eux; \
-    npm install -g --cache /tmp/npm-cache \
-      "@getpaseo/cli@${PASEO_VERSION}" \
-      "@getpaseo/server@${PASEO_VERSION}"; \
-    rm -rf /tmp/npm-cache; \
-    node --check /usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js
-
-USER 1000:1000
-EXPOSE 6767
-CMD ["node", "/usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js"]

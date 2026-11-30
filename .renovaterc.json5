@@ -160,6 +160,13 @@
       matchPackageNames: ["ghcr.io/tensorchord/vchord-scratch"],
       enabled: false,
     },
+    {
+      // containers/devbox/harnesses/*/Dockerfile: `devbox` is a bake named context (docker-bake.hcl)
+      description: "Harness images start FROM the bake-supplied devbox base, not a registry image",
+      matchManagers: ["dockerfile"],
+      matchDepNames: ["devbox"],
+      enabled: false,
+    },
     // Labeling rules
     {
       matchUpdateTypes: ["major"],
