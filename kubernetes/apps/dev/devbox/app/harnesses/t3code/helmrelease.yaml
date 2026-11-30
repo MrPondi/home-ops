@@ -1,0 +1,82 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: devbox
+spec:
+  values:
+    controllers:
+      devbox:
+        containers:
+          t3code:
+            image:
+              repository: ghcr.io/mrpondi/devbox-t3code
+              tag: rolling@sha256:10d123cae6b40ed6364f9d24ff21bbb4b32617c8ec4d95b77d16cd2b04dbb776
+            env:
+              CLAUDE_CODE_OAUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CLAUDE_CODE_OAUTH_TOKEN
+              CONTEXT7_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CONTEXT7_API_KEY
+              T3CODE_HOST_ID: devbox
+              T3CODE_TELEMETRY_ENABLED: "false"
+              TOOLHIVE_MCP_URL: http://vmcp-mcp-gateway-internal.ai.svc.cluster.local:4483/mcp
+              TZ: Europe/Warsaw
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &health
+                    path: /.well-known/t3/environment
+                    port: &port 3773
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *health
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                memory: 8Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              readOnlyRootFilesystem: false
+            workingDir: /home/paseo
+    persistence:
+      tools:
+        advancedMounts:
+          devbox:
+            t3code:
+              - path: /home/linuxbrew
+    route:
+      t3code:
+        hostnames:
+          - t3.pondi.dev
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: t3code
+                port: http
+    service:
+      t3code:
+        controller: devbox
+        ports:
+          http:
+            port: *port

@@ -10,7 +10,7 @@ spec:
   mcpPort: 8000
   env:
     - name: PROMETHEUS_URL
-      value: http://prometheus-operated.observability.svc.cluster.local:9090
+      value: http://vmsingle-victoria-metrics.observability.svc.cluster.local:8428
     - name: PROMETHEUS_DISABLE_LINKS
       value: "true"
     - name: PROMETHEUS_MCP_SERVER_TRANSPORT

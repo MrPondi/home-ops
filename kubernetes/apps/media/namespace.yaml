@@ -5,6 +5,8 @@ metadata:
   name: _
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    resource.kubernetes.io/admin-access: "true" # permits adminAccess in DRA ResourceClaimTemplates (components/gpu)
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -14,11 +16,11 @@ metadata:
 spec:
   endpointSelector: {} # all pods in the namespace
   ingress:
-    # Prometheus scrape (PodMonitor/ServiceMonitor) — namespace-wide, all ports; per-app CNPs must not re-declare it
+    # vmagent scrape (PodMonitor/ServiceMonitor) — namespace-wide, all ports; per-app CNPs must not re-declare it
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/name: vmagent
   egress:
     # DNS to kube-dns pods (kube-system) — namespace-wide allow, per-app CNPs no longer carry it
     - toEndpoints:

@@ -4,18 +4,15 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: kritika-database
+  labels:
+    components.postgres/enabled: "true"
+    components.postgres/vchord: "true"
 spec:
+  components: []
   dependsOn:
     - name: external-secrets-store
       namespace: external-secrets
-    - name: barman-cloud
-      namespace: database
-    - name: cloudnative-pg-catalog
-      namespace: database
   healthCheckExprs:
-    - apiVersion: postgresql.cnpg.io/v1
-      kind: Cluster
-      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
     - apiVersion: postgresql.cnpg.io/v1
       kind: Database
       current: has(status.applied) && status.applied == true
@@ -25,18 +22,24 @@ spec:
   healthChecks:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
-      name: kritika-postgres
+      name: kritika-pg
       namespace: kritika-system
     - apiVersion: postgresql.cnpg.io/v1
       kind: Database
-      name: kritika
+      name: kritika-pg
       namespace: kritika-system
     - apiVersion: postgresql.cnpg.io/v1
       kind: DatabaseRole
-      name: kritika-app
+      name: kritika-pg-app
       namespace: kritika-system
   interval: 1h
   path: ./kubernetes/apps/kritika-system/kritika/database
+  postBuild:
+    substitute:
+      APP: kritika
+      CNPG_MAJOR: "19"
+      POSTGRES_MEMORY: "512"
+      POSTGRES_STORAGE_SIZE: 10Gi
   prune: true
   sourceRef:
     kind: GitRepository

@@ -17,96 +17,56 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           terminationGracePeriodSeconds: 60
-        containers:
-          dind:
-            image:
-              repository: docker.io/library/docker
-              tag: 29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
-            args:
-              # leading "dockerd" skips the entrypoint's default tcp://0.0.0.0:2375 listener
-              - dockerd
-              - --host=unix:///run/dind/docker.sock
-              - --group=1000
-              # dockerd chmods its data root to 0711; keep it off the volume root so kubelet's
-              # fsGroup OnRootMismatch check passes and never relabels image layers/volumes
-              - --data-root=/var/lib/docker/data
-              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
-              - --default-address-pool=base=172.16.0.0/12,size=24
-            env:
-              DOCKER_TLS_CERTDIR: ""
-              TZ: Europe/Warsaw
-            securityContext:
-              privileged: true
-              runAsGroup: 0
-              runAsNonRoot: false
-              runAsUser: 0
-            resources:
-              requests:
-                cpu: 500m
-                memory: 2Gi
-              limits:
-                memory: 12Gi
-          paseo:
+        initContainers:
+          tools-seed:
             image: &image
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:5ea957dcd693323f387a7e1f35d36154d30c5cdfbff85920272dd92ae94cbb9f
+              tag: rolling@sha256:85bb1e19568c48a81d234688d1efa5da8bb9781317b9baa7d5b8b3827d96a4a1
+            command:
+              - /bin/bash
+              - -euc
+              - |
+                mkdir -p /mnt/tools/mise
+                rm -rf /mnt/tools/.linuxbrew.tmp
+                if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && ! -e /mnt/tools/.linuxbrew ]]; then
+                  cp -a /home/linuxbrew/.linuxbrew /mnt/tools/.linuxbrew.tmp
+                  mv /mnt/tools/.linuxbrew.tmp /mnt/tools/.linuxbrew
+                fi
             env:
-              # `claude setup-token` subscription token; agents launched by Paseo inherit it
-              CLAUDE_CODE_OAUTH_TOKEN: &claude-token
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-secret"
-                    key: CLAUDE_CODE_OAUTH_TOKEN
-              PASEO_HOSTNAMES: paseo.pondi.dev
-              PASEO_LISTEN: 0.0.0.0:6767
-              PASEO_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-secret"
-                    key: PASEO_PASSWORD
-              PASEO_RELAY_ENABLED: "false"
               TZ: Europe/Warsaw
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet: &health
-                    path: /api/health
-                    port: &port 6767
-                  periodSeconds: 30
-                  timeoutSeconds: 5
-                  failureThreshold: 5
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet: *health
-                  timeoutSeconds: 5
-                  failureThreshold: 5
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
-              capabilities: { drop: ["ALL"] }
             resources:
               requests:
-                cpu: 200m
-                memory: 512Mi
+                cpu: 10m
+                memory: 32Mi
               limits:
-                memory: 8Gi
-            workingDir: /home/paseo
-          ssh:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          devbox:
             image: *image
             args:
               - /usr/local/bin/devbox-sshd
             env:
               # devbox-sshd forwards it into SSH/VS Code sessions via ~/.ssh/environment
-              CLAUDE_CODE_OAUTH_TOKEN: *claude-token
+              CLAUDE_CODE_OAUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CLAUDE_CODE_OAUTH_TOKEN
+              CONTEXT7_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CONTEXT7_API_KEY
               SSH_AUTHORIZED_KEYS:
                 valueFrom:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: SSH_AUTHORIZED_KEYS
+              TOOLHIVE_MCP_URL: http://vmcp-mcp-gateway-internal.ai.svc.cluster.local:4483/mcp
               TZ: Europe/Warsaw
             probes:
               liveness:
@@ -136,11 +96,38 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 8Gi
+          dind:
+            image:
+              repository: docker.io/library/docker
+              tag: 29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+            args:
+              # leading "dockerd" skips the entrypoint's default tcp://0.0.0.0:2375 listener
+              - dockerd
+              - --host=unix:///run/dind/docker.sock
+              - --group=1000
+              # dockerd chmods its data root to 0711; keep it off the volume root so kubelet's
+              # fsGroup OnRootMismatch check passes and never relabels image layers/volumes
+              - --data-root=/var/lib/docker/data
+              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
+              - --default-address-pool=base=172.16.0.0/12,size=24
+            env:
+              DOCKER_TLS_CERTDIR: ""
+              TZ: Europe/Warsaw
+            securityContext:
+              privileged: true
+              runAsGroup: 0
+              runAsNonRoot: false
+              runAsUser: 0
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 12Gi
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
-            # creds (~/.claude, ~/.codex, gh), ssh host keys, ~/workspace; same path in every container
-            # so devcontainer/compose bind mounts resolve identically inside dind
+            # same path in every container so compose bind mounts resolve inside dind
             - name: home
               accessMode: ReadWriteOnce
               size: 50Gi
@@ -151,7 +138,6 @@ spec:
                 name: "{{ .Release.Name }}"
               globalMounts:
                 - path: /home/paseo
-            # images, build cache, compose volumes (dev mariadb data); not backed up
             - name: docker
               accessMode: ReadWriteOnce
               size: 100Gi
@@ -166,12 +152,10 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "22"
     service:
-      paseo:
-        controller: devbox
-        ports:
-          http:
-            port: *port
       ssh:
         type: LoadBalancer
         annotations:
@@ -183,23 +167,6 @@ spec:
           ssh:
             port: 22
             targetPort: *ssh-port
-    route:
-      paseo:
-        annotations:
-          gethomepage.dev/enabled: "true"
-          gethomepage.dev/name: Paseo
-          gethomepage.dev/group: Home & Automation
-          gethomepage.dev/icon: mdi-robot-outline
-          gethomepage.dev/description: Headless coding agents (devbox)
-        hostnames:
-          - paseo.pondi.dev
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-        rules:
-          - backendRefs:
-              - identifier: paseo
-                port: http
     persistence:
       dind-sock:
         type: emptyDir
@@ -207,3 +174,16 @@ spec:
           - path: /run/dind
       tmp:
         type: emptyDir
+      tools:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        retain: true
+        size: 10Gi
+        storageClass: longhorn
+        suffix: tools
+        advancedMounts:
+          devbox:
+            tools-seed:
+              - path: /mnt/tools
+            devbox:
+              - path: /home/linuxbrew

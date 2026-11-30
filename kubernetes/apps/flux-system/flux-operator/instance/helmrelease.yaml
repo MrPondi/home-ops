@@ -15,6 +15,7 @@ spec:
     instance:
       cluster:
         networkPolicy: false
+        size: medium
       components:
         - source-controller
         - kustomize-controller
@@ -69,30 +70,6 @@ spec:
                       kind: Kustomization
                   # Label UX registry: entries below keyed by labelSelector; JSON6902 appends to spec.components/spec.dependsOn/spec.healthCheckExprs require labeled KSs to carry that field as a list.
                   -
-                    # net-new CNPG cluster initdb; label components.postgres/cnpg=init
-                    # Appends to the spec.patches list the HelmRelease defaults entry creates.
-                    patch: |-
-                      - op: add
-                        path: /spec/patches/-
-                        value:
-                          patch: |-
-                            - op: replace
-                              path: /spec/bootstrap
-                              value:
-                                initdb:
-                                  database: ${POSTGRES_USERNAME:=${APP}}
-                                  owner: ${POSTGRES_USERNAME:=${APP}}
-                            - op: remove
-                              path: /spec/externalClusters
-                          target:
-                            group: postgresql.cnpg.io
-                            version: v1
-                            kind: Cluster
-                    target:
-                      group: kustomize.toolkit.fluxcd.io
-                      kind: Kustomization
-                      labelSelector: "components.postgres/cnpg=init"
-                  -
                     # Configure Dragonfly for ToolHive's Redis auth-storage Lua scripts.
                     # Replication remains enabled; standalone mode and undeclared-key access
                     # are required by ToolHive's scripts.
@@ -138,6 +115,11 @@ spec:
                           name: cloudnative-pg
                           namespace: database
                       - op: add
+                        path: /spec/dependsOn/-
+                        value:
+                          name: cloudnative-pg-catalog
+                          namespace: database
+                      - op: add
                         path: /spec/healthCheckExprs/-
                         value:
                           apiVersion: postgresql.cnpg.io/v1
@@ -148,6 +130,24 @@ spec:
                       group: kustomize.toolkit.fluxcd.io
                       kind: Kustomization
                       labelSelector: "components.postgres/enabled=true"
+                  - # Net-new CNPG cluster: bootstrap with initdb; label components.postgres/cnpg=init (temporary)
+                    patch: |-
+                      - op: add
+                        path: /spec/components/-
+                        value: ../../../../components/postgres/initdb
+                    target:
+                      group: kustomize.toolkit.fluxcd.io
+                      kind: Kustomization
+                      labelSelector: "components.postgres/cnpg=init"
+                  - # vchord extension (image from the ClusterImageCatalog); label components.postgres/vchord=true
+                    patch: |-
+                      - op: add
+                        path: /spec/components/-
+                        value: ../../../../components/postgres/vchord
+                    target:
+                      group: kustomize.toolkit.fluxcd.io
+                      kind: Kustomization
+                      labelSelector: "components.postgres/vchord=true"
                   - # Dragonfly consumers: component + operator dependsOn + Ready health check; label components.dragonfly/enabled=true
                     patch: |-
                       - op: add
@@ -185,42 +185,8 @@ spec:
             target:
               group: kustomize.toolkit.fluxcd.io
               kind: Kustomization
-          - # Increase the number of workers
-            patch: |-
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --concurrent=10
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --requeue-dependency=5s
-            target:
-              kind: Deployment
-              name: (helm-controller|source-controller)
-          - # Increase the memory limits
-            patch: |-
-              apiVersion: apps/v1
-              kind: Deployment
-              metadata:
-                name: all
-              spec:
-                template:
-                  spec:
-                    containers:
-                      - name: manager
-                        resources:
-                          limits:
-                            memory: 1Gi
-            target:
-              kind: Deployment
-              name: (kustomize-controller|helm-controller|source-controller)
           - # Enable in-memory kustomize builds
             patch: |-
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --concurrent=20
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --requeue-dependency=5s
               - op: replace
                 path: /spec/template/spec/volumes/0
                 value:
@@ -230,20 +196,6 @@ spec:
             target:
               kind: Deployment
               name: kustomize-controller
-          - # Enable Helm repositories caching
-            patch: |-
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --helm-cache-max-size=10
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --helm-cache-ttl=60m
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --helm-cache-purge-interval=5m
-            target:
-              kind: Deployment
-              name: source-controller
           - # Cache Secrets and ConfigMaps
             patch: |-
               - op: add

@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sdr-enthusiasts/docker-tar1090
-              tag: latest@sha256:bda40d544fe7fc08683fc30da9361a9d3547d428597fc4f18701776490331266
+              tag: latest@sha256:a8d8f041290a56c9d7516b423ad3559b42c1fb53463cbbdcd6ccb7f5beb0892a
             env:
               TAR1090_NGINX_PORT: &port 80
               BEASTHOST: &host 192.168.1.174

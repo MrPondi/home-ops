@@ -140,7 +140,7 @@ spec:
               protocol: TCP
       postgres:
         podSelector:
-          cnpg.io/cluster: kritika-postgres
+          cnpg.io/cluster: kritika-pg
       type: cilium
     resources:
       requests:

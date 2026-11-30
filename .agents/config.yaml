@@ -8,10 +8,14 @@
 defaultAgent: homelab-k8s
 
 # MCP servers. Remote servers: `url` (+ optional `headers`, `oauth`); local: `command` + `args`.
-# Header values use ${VAR} for environment variables (mise loads .secrets.env).
+# Any value may use ${VAR} / ${VAR:-default}: scripts/sync_agents.py resolves them from its own
+# environment (run it under mise so .secrets.env is loaded), so the gitignored adapters hold the
+# real, site-specific values. Re-run the sync after the environment changes.
 mcpServers:
   ToolHive:
-    url: https://mcp.pondi.dev/mcp
+    # Devbox pods set TOOLHIVE_MCP_URL to the in-cluster anonymous gateway (mcp-gateway-internal);
+    # elsewhere it falls back to the OIDC-protected route.
+    url: ${TOOLHIVE_MCP_URL:-https://mcp.pondi.dev/mcp}
     oauth: true
   context7:
     url: https://mcp.context7.com/mcp
@@ -35,4 +39,6 @@ protectedPaths:
   - talosconfig
   - age.key
   - .secrets.env
+  - .mcp.json
+  - .opencode/opencode.json
   - .decrypted~*

@@ -43,7 +43,7 @@ resource "proxmox_virtual_environment_vm" "k8s-0" {
   disk {
     datastore_id = "local-lvm"
     interface    = "scsi1"
-    size         = 400
+    size         = 800
     ssd          = true
   }
 

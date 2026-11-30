@@ -56,26 +56,26 @@ spec:
             - port: "3000"
               protocol: TCP
   egress:
-    # prometheus datasource
+    # vmsingle pods: prometheus datasource
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: prometheus
+            app.kubernetes.io/name: vmsingle
       toPorts:
         - ports:
-            - port: "9090"
+            - port: "8428"
               protocol: TCP
-    # alertmanager datasource
+    # vmalertmanager pods: alertmanager datasource
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: alertmanager
+            app.kubernetes.io/name: vmalertmanager
       toPorts:
         - ports:
             - port: "9093"
               protocol: TCP
-    # victoria-logs datasource
+    # vlsingle pods: victorialogs datasource
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: victoria-logs-single
+            app.kubernetes.io/name: vlsingle
       toPorts:
         - ports:
             - port: "9428"

@@ -3,11 +3,33 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ./cluster.yaml
   - ./database.yaml
   - ./databaserole.yaml
   - ./externalsecret.yaml
-  - ./networkpolicy.yaml
   - ./objectstore.yaml
-  - ./podmonitor.yaml
-  - ./scheduledbackup.yaml
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      - op: add
+        path: /spec/bootstrap/recovery/secret
+        value:
+          name: kritika-postgres-credentials
+      - op: replace
+        path: /spec/resources/limits/memory
+        value: 2Gi
+      # TEMPORARY: recover from the old backups, remove after the first kritika-pg backup
+      - op: replace
+        path: /spec/externalClusters/0/plugin/parameters
+        value:
+          barmanObjectName: kritika-postgres
+          serverName: kritika-postgres
+  # Keep runner pods (same app.kubernetes.io/name) away from Postgres
+  - target:
+      group: cilium.io
+      kind: CiliumNetworkPolicy
+    patch: |-
+      - op: add
+        path: /spec/ingress/0/fromEndpoints/0/matchLabels/app.kubernetes.io~1instance
+        value: kritika

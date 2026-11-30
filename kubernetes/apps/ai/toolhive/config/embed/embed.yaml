@@ -8,7 +8,7 @@ metadata:
 spec:
   modelRef: embed
   runtime: llamacpp
-  image: ghcr.io/ggml-org/llama.cpp:server@sha256:535b0b2eb8e184668698ebe8204f86ed5e57825965fc5b81b9992c556822e6b9
+  image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
   rolloutPolicy:
     waitForIdle: true
     idleTimeoutSeconds: 86400
@@ -37,7 +37,8 @@ spec:
       value: "granularity=fine,proc_list=[0-11],explicit"
   resources:
     cpu: "2"
-    memory: 8Gi
+    memory: 5Gi
+    memoryLimit: 8Gi
   mode: embedding
   extraArgs:
     - --alias

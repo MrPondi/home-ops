@@ -9,7 +9,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: *name
   ingress:
-    # Cluster-wide clients on the service port (envoy HTTPRoute, open-webui, hermes, prometheus; API keys gate access)
+    # Cluster-wide clients on the service port (envoy HTTPRoute, open-webui, hermes, vmagent; API keys gate access)
     - fromEntities:
         - cluster
       toPorts:

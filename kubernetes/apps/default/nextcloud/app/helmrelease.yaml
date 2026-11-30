@@ -208,12 +208,11 @@ spec:
       prometheus:
         servicemonitor:
           enabled: true
-          labels:
-            release: "kube-prometheus-stack"
         rules:
           enabled: true
+          # The chart's toYaml renders an empty map as an invalid {} line
           additionalLabels:
-            release: "kube-prometheus-stack"
+            app.kubernetes.io/part-of: nextcloud
       grafana:
         dashboards:
           enabled: true
@@ -256,5 +255,3 @@ spec:
     prometheus:
       rules:
         enabled: true
-        additionalLabels:
-          release: "kube-prometheus-stack"

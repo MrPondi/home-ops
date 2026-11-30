@@ -9,11 +9,11 @@ spec:
     matchLabels:
       app: longhorn-manager
   ingress:
-    # Prometheus (observability) - metrics scrape
+    # vmagent (observability) - metrics scrape
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/name: prometheus
+            k8s:app.kubernetes.io/name: vmagent
       toPorts:
         - ports:
             - port: "9500"
