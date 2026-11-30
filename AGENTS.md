@@ -168,6 +168,7 @@ Attached via a Kustomization's `spec.components` (`../../../../components/...`) 
 - `auth-proxy`: envoy `SecurityPolicy` wiring an app's HTTPRoute through authentik (extAuth); target overridable via `${APP_HTTPROUTE:=${APP}}`.
 - `postgres` (**label-driven**): per-app CNPG Cluster + ObjectStore + ScheduledBackup + S3 ExternalSecret + CNP + PodMonitor. Docs: `kubernetes/components/postgres/README.md`.
 - `dragonfly` (**label-driven**): per-app Dragonfly CR + CNP + podmonitor; consumer label `${DRAGONFLY_APP_NAME:=${APP}}`; `dragonfly/authentication` sub-component.
+- `gpu`: DRA `ResourceClaimTemplate` `${APP}-gpu` for the Intel GPU (`gpu.intel.com`) with `adminAccess`, so several apps can share it; the app's pod `resourceClaims` references `{{ .Release.Name }}-gpu`, and its namespace needs the label `resource.kubernetes.io/admin-access: "true"` (`media`, `ai`, `default` and `kube-system` have it).
 - `zeroscaler`: HPA template; targets the StatefulSet `${APP}` unless `CONTROLLER` says otherwise.
 
 Components may use `${VAR:=default}` substitution fed by the Kustomization's `postBuild` (see `toolhive`, `auth-proxy`).
