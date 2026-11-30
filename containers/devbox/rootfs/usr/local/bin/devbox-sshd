@@ -22,9 +22,12 @@ fi
 # sshd scrubs the container env; secrets reach sessions via ~/.ssh/environment (PermitUserEnvironment)
 : > "${HOME}/.ssh/environment"
 chmod 0600 "${HOME}/.ssh/environment"
-if [[ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]]; then
-  printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "${CLAUDE_CODE_OAUTH_TOKEN}" >> "${HOME}/.ssh/environment"
-fi
+# Keep this list in sync with PermitUserEnvironment in /etc/devbox/sshd_config.
+for var in CLAUDE_CODE_OAUTH_TOKEN CONTEXT7_API_KEY TOOLHIVE_MCP_URL; do
+  if [[ -n "${!var:-}" ]]; then
+    printf '%s=%s\n' "${var}" "${!var}" >> "${HOME}/.ssh/environment"
+  fi
+done
 
 if [[ ! -f "${HOME}/.kopiaignore" ]]; then
   cat > "${HOME}/.kopiaignore" <<'EOF'

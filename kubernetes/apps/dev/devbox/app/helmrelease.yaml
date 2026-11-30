@@ -56,6 +56,11 @@ spec:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: CLAUDE_CODE_OAUTH_TOKEN
+              CONTEXT7_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CONTEXT7_API_KEY
               SSH_AUTHORIZED_KEYS:
                 valueFrom:
                   secretKeyRef:
