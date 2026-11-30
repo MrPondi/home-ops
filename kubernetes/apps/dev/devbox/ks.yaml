@@ -18,7 +18,7 @@ spec:
       KOPIUR_CLAIM: home
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: devbox
     namespace: flux-system
   wait: false
