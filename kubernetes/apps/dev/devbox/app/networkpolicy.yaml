@@ -8,17 +8,8 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: *name
+  # harness routes come from each harness's own CNP (harnesses/*/networkpolicy.yaml)
   ingress:
-    # HTTPRoute paseo.pondi.dev (envoy-internal)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: network
-            k8s:app.kubernetes.io/name: envoy
-            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-internal
-      toPorts:
-        - ports:
-            - port: "6767"
-              protocol: TCP
     # SSH via LoadBalancer 10.0.30.134 (devbox.pondi.dev): LAN, VPN and mgmt clients
     - fromCIDR:
         - 10.0.30.0/24
@@ -29,6 +20,7 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
+    # internet on all ports; RFC1918 blocked so agents and dind can't reach the LAN, cluster or MinIO
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:
