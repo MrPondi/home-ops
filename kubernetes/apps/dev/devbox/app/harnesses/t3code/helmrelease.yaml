@@ -21,6 +21,7 @@ spec:
                     key: CLAUDE_CODE_OAUTH_TOKEN
               T3CODE_HOST_ID: devbox
               T3CODE_TELEMETRY_ENABLED: "false"
+              TOOLHIVE_MCP_URL: http://vmcp-mcp-gateway-internal.ai.svc.cluster.local:4483/mcp
               TZ: Europe/Warsaw
             probes:
               liveness:

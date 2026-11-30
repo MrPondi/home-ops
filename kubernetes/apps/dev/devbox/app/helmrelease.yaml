@@ -61,6 +61,7 @@ spec:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-secret"
                     key: SSH_AUTHORIZED_KEYS
+              TOOLHIVE_MCP_URL: http://vmcp-mcp-gateway-internal.ai.svc.cluster.local:4483/mcp
               TZ: Europe/Warsaw
             probes:
               liveness:

@@ -53,6 +53,8 @@ AGENTS_DIR = ROOT / ".agents"
 MARKER = "<!-- Generated from .agents/agents/{name}.md by scripts/sync_agents.py — edit the source, not this file. -->"
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 ENV_REF = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+# ${VAR:-default}: Claude Code expands it natively; opencode has no default syntax.
+ENV_DEFAULT_REF = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]*)\}")
 
 
 def load_roles() -> list[dict]:
@@ -173,7 +175,11 @@ def render_opencode(config: dict, roles: list[dict], skills: list[str]) -> tuple
     for name, srv in config.get("mcpServers", {}).items():
         enabled = srv.get("enabled", True)
         if "url" in srv:
-            entry = {"type": "remote", "url": srv["url"], "enabled": enabled}
+            entry = {
+                "type": "remote",
+                "url": ENV_DEFAULT_REF.sub(r"\1", srv["url"]),
+                "enabled": enabled,
+            }
             if srv.get("headers"):
                 entry["headers"] = {
                     k: ENV_REF.sub(r"{env:\1}", v) for k, v in srv["headers"].items()

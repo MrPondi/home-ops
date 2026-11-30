@@ -8,10 +8,13 @@
 defaultAgent: homelab-k8s
 
 # MCP servers. Remote servers: `url` (+ optional `headers`, `oauth`); local: `command` + `args`.
-# Header values use ${VAR} for environment variables (mise loads .secrets.env).
+# Header values use ${VAR} for environment variables (mise loads .secrets.env); urls may use
+# ${VAR:-default} (opencode has no defaults, so its adapter gets the default).
 mcpServers:
   ToolHive:
-    url: https://mcp.pondi.dev/mcp
+    # Devbox pods set TOOLHIVE_MCP_URL to the in-cluster anonymous gateway (mcp-gateway-internal);
+    # elsewhere it falls back to the OIDC-protected route.
+    url: ${TOOLHIVE_MCP_URL:-https://mcp.pondi.dev/mcp}
     oauth: true
   context7:
     url: https://mcp.context7.com/mcp
