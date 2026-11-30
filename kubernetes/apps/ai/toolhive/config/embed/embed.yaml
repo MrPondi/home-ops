@@ -37,7 +37,8 @@ spec:
       value: "granularity=fine,proc_list=[0-11],explicit"
   resources:
     cpu: "2"
-    memory: 8Gi
+    memory: 5Gi
+    memoryLimit: 8Gi
   mode: embedding
   extraArgs:
     - --alias
