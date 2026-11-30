@@ -1,6 +1,5 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# Patch onto ../../helmrelease.yaml: the T3 Code server (`t3 serve`) as a sidecar of the devbox pod
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
