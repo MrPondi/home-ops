@@ -42,11 +42,11 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-    # Alertmanager (observability): silences while an upgrade runs
+    # vmalertmanager pods (observability): silences while an upgrade runs
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/name: alertmanager
+            k8s:app.kubernetes.io/name: vmalertmanager
       toPorts:
         - ports:
             - port: "9093"

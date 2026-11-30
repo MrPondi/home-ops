@@ -9,10 +9,10 @@ spec:
     matchLabels:
       app.kubernetes.io/name: victoria-logs-collector
   egress:
-    # remoteWrite to victoria-logs server, same-ns
+    # vlsingle pods: remote write
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: victoria-logs-single
+            app.kubernetes.io/name: vlsingle
       toPorts:
         - ports:
             - port: "9428"

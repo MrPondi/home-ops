@@ -21,12 +21,11 @@ spec:
             - port: "8081"
               protocol: TCP
   egress:
-    # VictoriaLogs single-node
+    # vlsingle pods (observability)
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
-            k8s:app.kubernetes.io/instance: victoria-logs
-            k8s:app.kubernetes.io/name: victoria-logs-single
+            k8s:app.kubernetes.io/name: vlsingle
       toPorts:
         - ports:
             - port: "9428"

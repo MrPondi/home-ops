@@ -3,12 +3,15 @@
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
-  name: kube-prometheus-stack-prometheus
+  name: victoria-metrics
 spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: kube-prometheus-stack-prometheus
+      name: vlsingle-victoria-metrics
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: vmalertmanager-victoria-metrics
   extAuth:
     failOpen: false
     headersToExtAuth:
