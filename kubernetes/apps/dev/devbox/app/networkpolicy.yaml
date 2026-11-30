@@ -19,8 +19,6 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
-    # Everything: cluster, node (kube/Talos API), LAN and internet. The devbox already holds
-    # cluster and Talos admin credentials, so egress filtering adds no real boundary; the
-    # destinations' own ingress policies still apply.
+    # everything (cluster, node, LAN, internet)
     - toEntities:
         - all
