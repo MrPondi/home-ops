@@ -2,6 +2,7 @@
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/barmancloud.cnpg.io/objectstore_v1.json
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
+# TEMPORARY: recovery source for kritika-pg, remove after its first backup
 metadata:
   name: kritika-postgres
 spec:
@@ -13,10 +14,10 @@ spec:
     s3Credentials:
       accessKeyId:
         key: MINIO_ACCESS_KEY
-        name: kritika-postgres-s3
+        name: kritika-s3
       secretAccessKey:
         key: MINIO_SECRET_KEY
-        name: kritika-postgres-s3
+        name: kritika-s3
     wal:
       compression: bzip2
       maxParallel: 4

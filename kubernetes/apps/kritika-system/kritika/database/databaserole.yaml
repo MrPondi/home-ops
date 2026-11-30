@@ -3,10 +3,10 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
 metadata:
-  name: kritika-app
+  name: kritika-pg-app
 spec:
   cluster:
-    name: kritika-postgres
+    name: kritika-pg
   databaseRoleReclaimPolicy: retain
   login: true
   name: kritika_app
