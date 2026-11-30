@@ -14,7 +14,7 @@ spec:
   configuration:
     data:
       compression: zstd
-    destinationPath: s3://backups/cloudnative-pg/${APP}/
+    destinationPath: s3://db-backups/cloudnative-pg/${APP}/
     endpointURL: http://qnap.internal:9000
     s3Credentials:
       accessKeyId:
