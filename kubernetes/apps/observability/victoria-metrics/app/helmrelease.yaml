@@ -259,6 +259,10 @@ spec:
               scheme: https
               tlsConfig:
                 insecureSkipVerify: true
+    prometheus-node-exporter:
+      image:
+        distroless: true
+        tag: v1.13.1
     victoria-metrics-operator:
       crds:
         cleanup:
