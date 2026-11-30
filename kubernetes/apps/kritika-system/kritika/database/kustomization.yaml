@@ -6,7 +6,6 @@ resources:
   - ./database.yaml
   - ./databaserole.yaml
   - ./externalsecret.yaml
-  - ./objectstore.yaml
 patches:
   - target:
       group: postgresql.cnpg.io
@@ -19,12 +18,6 @@ patches:
       - op: replace
         path: /spec/resources/limits/memory
         value: 2Gi
-      # TEMPORARY: recover from the old backups, remove after the first kritika-pg backup
-      - op: replace
-        path: /spec/externalClusters/0/plugin/parameters
-        value:
-          barmanObjectName: kritika-postgres
-          serverName: kritika-postgres
   # Keep runner pods (same app.kubernetes.io/name) away from Postgres
   - target:
       group: cilium.io
