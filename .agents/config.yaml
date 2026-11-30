@@ -13,7 +13,8 @@ defaultAgent: homelab-k8s
 mcpServers:
   ToolHive:
     # Devbox pods set TOOLHIVE_MCP_URL to the in-cluster anonymous gateway (mcp-gateway-internal);
-    # elsewhere it falls back to the OIDC-protected route.
+    # elsewhere it falls back to the OIDC-protected route. Claude Code only: opencode has no
+    # ${VAR:-default}, so its adapter always gets the fallback (blocked by the devbox CNP).
     url: ${TOOLHIVE_MCP_URL:-https://mcp.pondi.dev/mcp}
     oauth: true
   context7:

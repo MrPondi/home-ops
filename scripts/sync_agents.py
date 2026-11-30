@@ -160,6 +160,14 @@ def render_claude(config: dict, roles: list[dict], skills: list[str]) -> tuple[d
 # --- opencode ----------------------------------------------------------------
 
 
+def opencode_url(name: str, url: str) -> str:
+    """opencode has no ${VAR:-default} syntax: keep the default, reject a bare ${VAR}."""
+    url = ENV_DEFAULT_REF.sub(r"\1", url)
+    if "${" in url:
+        raise SystemExit(f"mcpServers.{name}.url: use ${{VAR:-default}}, opencode can't expand ${{VAR}}: {url}")
+    return url
+
+
 def render_opencode(config: dict, roles: list[dict], skills: list[str]) -> tuple[dict, dict]:
     files: dict[str, str] = {}
 
@@ -177,7 +185,7 @@ def render_opencode(config: dict, roles: list[dict], skills: list[str]) -> tuple
         if "url" in srv:
             entry = {
                 "type": "remote",
-                "url": ENV_DEFAULT_REF.sub(r"\1", srv["url"]),
+                "url": opencode_url(name, srv["url"]),
                 "enabled": enabled,
             }
             if srv.get("headers"):
