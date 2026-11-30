@@ -1,0 +1,84 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Patch onto ../../helmrelease.yaml: the Paseo daemon as a sidecar of the devbox pod
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: devbox
+spec:
+  values:
+    controllers:
+      devbox:
+        containers:
+          paseo:
+            image:
+              repository: ghcr.io/mrpondi/devbox-paseo
+              tag: rolling@sha256:0000000000000000000000000000000000000000000000000000000000000000
+            env:
+              # inherited by every agent Paseo starts
+              CLAUDE_CODE_OAUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CLAUDE_CODE_OAUTH_TOKEN
+              PASEO_HOSTNAMES: paseo.pondi.dev
+              PASEO_LISTEN: 0.0.0.0:6767
+              PASEO_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: PASEO_PASSWORD
+              PASEO_RELAY_ENABLED: "true"
+              TZ: Europe/Warsaw
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: &health
+                    path: /api/health
+                    port: &port 6767
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: *health
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                memory: 8Gi
+            workingDir: /home/paseo
+    persistence:
+      tools:
+        advancedMounts:
+          devbox:
+            paseo:
+              - path: /home/linuxbrew
+    route:
+      paseo:
+        hostnames:
+          - paseo.pondi.dev
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: paseo
+                port: http
+    service:
+      paseo:
+        controller: devbox
+        ports:
+          http:
+            port: *port

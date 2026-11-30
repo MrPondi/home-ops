@@ -21,10 +21,10 @@ X11Forwarding no
 ClientAliveCountMax 3
 ClientAliveInterval 30
 
-# sshd scrubs the container env for sessions; mirror the image ENV (upstream paseo + devbox) so SSH/VS Code
-# shells and Paseo-launched agents share the same config dirs (e.g. CLAUDE_CONFIG_DIR moves .claude.json)
+# sshd scrubs the container env for sessions; mirror the devbox image ENV so SSH/VS Code shells and
+# harness-launched agents share the same config dirs (e.g. CLAUDE_CONFIG_DIR moves .claude.json)
 # Secrets can't live here; devbox-sshd writes them to ~/.ssh/environment, and only these names are accepted
 PermitUserEnvironment CLAUDE_CODE_OAUTH_TOKEN
-SetEnv CLAUDE_CONFIG_DIR=/home/paseo/.claude CODEX_HOME=/home/paseo/.codex DISABLE_AUTOUPDATER=1 DOCKER_HOST=unix:///run/dind/docker.sock HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1 KREW_ROOT=/home/linuxbrew/krew MISE_DATA_DIR=/home/linuxbrew/mise PASEO_HOME=/home/paseo/.paseo PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TZ=Europe/Warsaw XDG_CACHE_HOME=/home/paseo/.cache XDG_CONFIG_HOME=/home/paseo/.config XDG_DATA_HOME=/home/paseo/.local/share XDG_STATE_HOME=/home/paseo/.local/state
+SetEnv CLAUDE_CONFIG_DIR=/home/paseo/.claude CODEX_HOME=/home/paseo/.codex DISABLE_AUTOUPDATER=1 DOCKER_HOST=unix:///run/dind/docker.sock HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1 KREW_ROOT=/home/linuxbrew/krew MISE_DATA_DIR=/home/linuxbrew/mise PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TZ=Europe/Warsaw XDG_CACHE_HOME=/home/paseo/.cache XDG_CONFIG_HOME=/home/paseo/.config XDG_DATA_HOME=/home/paseo/.local/share XDG_STATE_HOME=/home/paseo/.local/state
 
 Subsystem sftp internal-sftp

@@ -45,87 +45,18 @@ spec:
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
         containers:
-          dind:
-            image:
-              repository: docker.io/library/docker
-              tag: 29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
-            args:
-              # leading "dockerd" skips the entrypoint's default tcp://0.0.0.0:2375 listener
-              - dockerd
-              - --host=unix:///run/dind/docker.sock
-              - --group=1000
-              # dockerd chmods its data root to 0711; keep it off the volume root so kubelet's
-              # fsGroup OnRootMismatch check passes and never relabels image layers/volumes
-              - --data-root=/var/lib/docker/data
-              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
-              - --default-address-pool=base=172.16.0.0/12,size=24
-            env:
-              DOCKER_TLS_CERTDIR: ""
-              TZ: Europe/Warsaw
-            securityContext:
-              privileged: true
-              runAsGroup: 0
-              runAsNonRoot: false
-              runAsUser: 0
-            resources:
-              requests:
-                cpu: 500m
-                memory: 2Gi
-              limits:
-                memory: 12Gi
-          paseo:
+          devbox:
             image: *image
-            env:
-              CLAUDE_CODE_OAUTH_TOKEN: &claude-token
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-secret"
-                    key: CLAUDE_CODE_OAUTH_TOKEN
-              PASEO_HOSTNAMES: paseo.pondi.dev
-              PASEO_LISTEN: 0.0.0.0:6767
-              PASEO_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: "{{ .Release.Name }}-secret"
-                    key: PASEO_PASSWORD
-              PASEO_RELAY_ENABLED: "true"
-              TZ: Europe/Warsaw
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet: &health
-                    path: /api/health
-                    port: &port 6767
-                  periodSeconds: 30
-                  timeoutSeconds: 5
-                  failureThreshold: 5
-              readiness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet: *health
-                  timeoutSeconds: 5
-                  failureThreshold: 5
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
-              capabilities: { drop: ["ALL"] }
-            resources:
-              requests:
-                cpu: 200m
-                memory: 512Mi
-              limits:
-                memory: 8Gi
-            workingDir: /home/paseo
-          ssh:
-            image: *image
+            # the image default too; explicit so the container runs sshd whichever devbox digest is pinned
             args:
               - /usr/local/bin/devbox-sshd
             env:
               # devbox-sshd forwards it into SSH/VS Code sessions via ~/.ssh/environment
-              CLAUDE_CODE_OAUTH_TOKEN: *claude-token
+              CLAUDE_CODE_OAUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: CLAUDE_CODE_OAUTH_TOKEN
               SSH_AUTHORIZED_KEYS:
                 valueFrom:
                   secretKeyRef:
@@ -160,6 +91,34 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 8Gi
+          dind:
+            image:
+              repository: docker.io/library/docker
+              tag: 29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+            args:
+              # leading "dockerd" skips the entrypoint's default tcp://0.0.0.0:2375 listener
+              - dockerd
+              - --host=unix:///run/dind/docker.sock
+              - --group=1000
+              # dockerd chmods its data root to 0711; keep it off the volume root so kubelet's
+              # fsGroup OnRootMismatch check passes and never relabels image layers/volumes
+              - --data-root=/var/lib/docker/data
+              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
+              - --default-address-pool=base=172.16.0.0/12,size=24
+            env:
+              DOCKER_TLS_CERTDIR: ""
+              TZ: Europe/Warsaw
+            securityContext:
+              privileged: true
+              runAsGroup: 0
+              runAsNonRoot: false
+              runAsUser: 0
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 12Gi
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
@@ -191,11 +150,6 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
     service:
-      paseo:
-        controller: devbox
-        ports:
-          http:
-            port: *port
       ssh:
         type: LoadBalancer
         annotations:
@@ -207,17 +161,6 @@ spec:
           ssh:
             port: 22
             targetPort: *ssh-port
-    route:
-      paseo:
-        hostnames:
-          - paseo.pondi.dev
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-        rules:
-          - backendRefs:
-              - identifier: paseo
-                port: http
     persistence:
       dind-sock:
         type: emptyDir
@@ -236,7 +179,5 @@ spec:
           devbox:
             tools-seed:
               - path: /mnt/tools
-            paseo:
-              - path: /home/linuxbrew
-            ssh:
+            devbox:
               - path: /home/linuxbrew

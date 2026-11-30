@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/mrpondi/devbox
+  REGISTRY: ghcr.io/mrpondi
 
 jobs:
   build:
@@ -32,6 +32,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      # main pushes publish :rolling + :sha-<sha>. A manual run on a branch publishes only :sha-<sha>, so a PR
+      # can pin images before it merges without moving :rolling (Renovate auto-merges :rolling digest bumps).
+      PUSH: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,7 +46,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Login to GHCR
-        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        if: ${{ env.PUSH == 'true' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -52,16 +56,52 @@ jobs:
       - name: Compute Tags
         id: tags
         run: |
-          echo "tags=${IMAGE}:rolling,${IMAGE}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          for image in devbox devbox-paseo; do
+            tags="${REGISTRY}/${image}:sha-${GITHUB_SHA::7}"
+            if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
+              tags="${REGISTRY}/${image}:rolling,${tags}"
+            fi
+            echo "${image}=${tags}" >> "$GITHUB_OUTPUT"
+          done
 
-      - name: Build and Push
+      # The base target first: the harness targets build FROM it and reuse its layers from the builder cache
+      - name: Build and Push devbox
+        id: devbox
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: containers/devbox
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.description=Paseo daemon + agent CLIs + Docker CLI + sshd dev box
+            org.opencontainers.image.description=Dev box base: agent CLIs + Docker CLI + mise/Homebrew + sshd
           platforms: linux/amd64
-          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: ${{ steps.tags.outputs.tags }}
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.tags.outputs.devbox }}
+          target: devbox
+
+      - name: Build and Push devbox-paseo
+        id: paseo
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: containers/devbox
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.description=Dev box Paseo harness: devbox base + Paseo daemon
+          platforms: linux/amd64
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.tags.outputs.devbox-paseo }}
+          target: paseo
+
+      - name: Summary
+        if: ${{ env.PUSH == 'true' }}
+        env:
+          DEVBOX_DIGEST: ${{ steps.devbox.outputs.digest }}
+          PASEO_DIGEST: ${{ steps.paseo.outputs.digest }}
+        run: |
+          {
+            echo "| Image | Digest |"
+            echo "| --- | --- |"
+            echo "| \`${REGISTRY}/devbox\` | \`${DEVBOX_DIGEST}\` |"
+            echo "| \`${REGISTRY}/devbox-paseo\` | \`${PASEO_DIGEST}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
