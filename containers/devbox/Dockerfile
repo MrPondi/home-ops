@@ -7,7 +7,8 @@
 # and its agents find the same tools. The user is paseo (uid 1000, home /home/paseo): the home path predates the
 # split (the image used to be based on ghcr.io/getpaseo/paseo) and absolute paths on the home PVC depend on it
 # (~/.claude/projects keys, git worktrees, compose bind mounts inside dind).
-FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS devbox
+# Node 22 like upstream Paseo's image (the one Paseo is tested on); it still ships yarn and corepack
+FROM docker.io/library/node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS devbox
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.332
@@ -145,20 +146,22 @@ ARG PASEO_VERSION=0.18.1
 
 USER root
 
-# Same layout as upstream's image: cli and server installed side by side at one version (the server, which also
-# serves the web UI, would otherwise land nested under the cli package), onnxruntime download skipped.
-RUN set -eux; \
-    ONNXRUNTIME_NODE_INSTALL=skip npm install -g --cache /tmp/npm-cache \
-      "@getpaseo/cli@${PASEO_VERSION}" \
-      "@getpaseo/server@${PASEO_VERSION}"; \
-    rm -rf /tmp/npm-cache; \
-    node --check /usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js
-
-ENV PASEO_HOME=/home/paseo/.paseo \
+# Upstream's image env; ONNXRUNTIME_NODE_INSTALL skips the onnxruntime download
+ENV ONNXRUNTIME_NODE_INSTALL=skip \
+    PASEO_HOME=/home/paseo/.paseo \
     PASEO_LISTEN=0.0.0.0:6767 \
     PASEO_LOG_FORMAT=json \
     PASEO_LOG_LEVEL=info \
     PASEO_WEB_UI_ENABLED=true
+
+# Same layout as upstream's image: cli and server installed side by side at one version (the server, which also
+# serves the web UI, would otherwise land nested under the cli package)
+RUN set -eux; \
+    npm install -g --cache /tmp/npm-cache \
+      "@getpaseo/cli@${PASEO_VERSION}" \
+      "@getpaseo/server@${PASEO_VERSION}"; \
+    rm -rf /tmp/npm-cache; \
+    node --check /usr/local/lib/node_modules/@getpaseo/server/dist/scripts/supervisor-entrypoint.js
 
 USER 1000:1000
 EXPOSE 6767

@@ -5,6 +5,8 @@ set -euo pipefail
 
 host_dir="${HOME}/.ssh/host"
 mkdir -p "${host_dir}" "${HOME}/workspace"
+# The image ENV config dirs live on the home PVC, so a fresh (or restored-empty) claim lacks them
+mkdir -p "${CLAUDE_CONFIG_DIR}" "${CODEX_HOME}" "${XDG_CACHE_HOME}" "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_STATE_HOME}"
 chmod 0700 "${HOME}/.ssh" "${host_dir}"
 
 if [[ ! -f "${host_dir}/ssh_host_ed25519_key" ]]; then

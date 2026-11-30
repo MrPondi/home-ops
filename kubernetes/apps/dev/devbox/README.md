@@ -61,7 +61,7 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
 - **Paseo app (desktop or mobile):** Settings → Add host. Choose either:
     - a direct connection to `https://paseo.pondi.dev` with `PASEO_PASSWORD`, or
     - Remote SSH: `ssh://paseo@devbox.pondi.dev?daemonPort=6767`.
-      Off-LAN, connect the UniFi VPN first. The relay is disabled.
+      Off-LAN, connect the UniFi VPN first. `PASEO_RELAY_ENABLED` is `"true"`, so the Paseo relay is on as well.
 - **VS Code:** use Remote-SSH to `paseo@devbox.pondi.dev`, open `~/workspace/<project>`, then run "Dev Containers: Reopen in Container". Forwarded ports (e.g. Frappe :8000) go through the SSH tunnel.
 
 ## Multiple projects
@@ -92,7 +92,7 @@ A Paseo worktree outside `frappe-bench/apps/` isn't installed in the bench. For 
 
 ## Operations
 
-- **Shell into a container:** `kubectl exec -it -n dev devbox-0 -c devbox -- bash` (or `-c paseo` for the harness).
+- **Shell into a container:** `kubectl exec -it -n dev devbox-0 -c devbox -- bash` (or `-c paseo` for the harness). Harness CLIs exist only in their own container: run `paseo …` commands there, not over SSH..
 - **Check Docker:** `docker info` from the `devbox` or a harness container.
 - **Snapshot now:** `kubectl kopiur snapshot now -n dev --policy devbox`.
 - **Free up space in the docker volume:** `docker system prune -a` (or `docker builder prune`).

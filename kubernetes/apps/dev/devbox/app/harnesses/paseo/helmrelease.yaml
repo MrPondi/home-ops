@@ -13,7 +13,7 @@ spec:
           paseo:
             image:
               repository: ghcr.io/mrpondi/devbox-paseo
-              tag: rolling@sha256:0000000000000000000000000000000000000000000000000000000000000000
+              tag: rolling@sha256:e217e97f22105904f4f2a15938209d91b2a4d0ab1b9a791ccfabba95181ddac3
             env:
               # inherited by every agent Paseo starts
               CLAUDE_CODE_OAUTH_TOKEN:
@@ -48,16 +48,16 @@ spec:
                   httpGet: *health
                   timeoutSeconds: 5
                   failureThreshold: 5
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: false
-              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 200m
                 memory: 512Mi
               limits:
                 memory: 8Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+              readOnlyRootFilesystem: false
             workingDir: /home/paseo
     persistence:
       tools:
