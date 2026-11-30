@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: node-exporter
+spec:
+  staticConfigs:
+    - targets:
+        - qnap.internal:9100
+        - pve.internal:9100
+        - wings0.pondi.dev:9100
+  relabelings:
+    - targetLabel: job
+      replacement: node-exporter
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: smartctl-exporter
+spec:
+  staticConfigs:
+    - targets:
+        - qnap.internal:9633
+  relabelings:
+    - targetLabel: job
+      replacement: smartctl-exporter
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: minio
+spec:
+  staticConfigs:
+    - targets:
+        - s3.pondi.dev
+  metricsPath: /minio/metrics/v3
+  relabelings:
+    - targetLabel: job
+      replacement: minio
