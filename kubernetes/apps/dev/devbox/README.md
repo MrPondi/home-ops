@@ -72,6 +72,16 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
 
     Open the printed `Pair URL` on the device (or paste it into the app). Treat it like a password. Off-LAN, connect the UniFi VPN first; T3 Connect (the hosted relay) isn't set up. Manage or revoke devices under Settings → Sharing & access, or with `t3 auth session list/revoke` in the same container.
 
+    **Open in VS Code** from the desktop app links to `ssh-remote+paseo@devbox-0.local` (sshd also listens on :22 inside the pod, which makes T3 advertise it). Map that name in the SSH config VS Code uses:
+
+    ```
+    Host devbox-0.local
+      HostName devbox.pondi.dev
+      User paseo
+    ```
+
+    Don't add an SSH route to the environment in T3 instead: T3 would launch its own server over SSH in the `devbox` container, on the same `~/.t3` state as the running one.
+
 - **VS Code:** use Remote-SSH to `paseo@devbox.pondi.dev`, open `~/workspace/<project>`, then run "Dev Containers: Reopen in Container". Forwarded ports (e.g. Frappe :8000) go through the SSH tunnel.
 
 ## Multiple projects
