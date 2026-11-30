@@ -28,6 +28,14 @@ spec:
         - ports:
             - port: "8123"
               protocol: TCP
+    # homepage widget (default)
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: homepage
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP
     # MCP toolhive hass server (ai)
     - fromEndpoints:
         - matchLabels:
