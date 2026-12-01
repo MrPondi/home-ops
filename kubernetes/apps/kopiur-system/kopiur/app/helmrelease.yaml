@@ -35,3 +35,20 @@ spec:
         cpu: 100m
       limits:
         memory: 2Gi
+    ui:
+      enabled: true
+      auth:
+        # No proxy token: the kopiur-ui CNP admits only envoy-internal to the app port
+        acknowledgeNoProxySecret: true
+        # authentik forward auth (SecurityPolicy kopiur-ui) sets the identity headers
+        emailHeader: X-authentik-email
+        groupsHeader: X-authentik-groups
+        groupsSeparator: "|"
+        userHeader: X-authentik-username
+      rbac:
+        bindings:
+          - role: user
+            groups:
+              - authentik Admins
+      serviceMonitor:
+        enabled: true

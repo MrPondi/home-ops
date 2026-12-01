@@ -22,15 +22,6 @@ spec:
         - ports:
             - port: "10080"
               protocol: TCP
-    # kopia-server pods (kopiur-system) — controller -> kopia-server status checks
-    - toEndpoints:
-        - matchLabels:
-            app.kubernetes.io/name: kopiur-server
-            app.kubernetes.io/component: kopia-server
-      toPorts:
-        - ports:
-            - port: "51515"
-              protocol: TCP
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -56,29 +47,21 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: kopiur-server
+  name: kopiur-ui
 spec:
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: kopiur-server
-      app.kubernetes.io/component: kopia-server
+      app.kubernetes.io/name: kopiur
+      app.kubernetes.io/instance: kopiur
+      app.kubernetes.io/component: ui
   ingress:
-    # Cluster-wide clients on the service port (envoy HTTPRoute kopiur.pondi.dev)
-    - fromEntities:
-        - cluster
-      toPorts:
-        - ports:
-            - port: "51515"
-              protocol: TCP
-  egress:
-    # S3 repository (s3.pondi.dev)
-    - toEndpoints:
-        # envoy-internal pods (network)
+    # envoy-internal gateway pods (network) — the only peer allowed to set identity headers
+    - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
             k8s:app.kubernetes.io/name: envoy
             k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-internal
       toPorts:
         - ports:
-            - port: "10080"
+            - port: "8090"
               protocol: TCP
