@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "organization": "home-ops",
+  "organization": "devbox",
   "settings": {
     "enableProviderUpdateChecks": { "value": false, "locked": true }
   },
