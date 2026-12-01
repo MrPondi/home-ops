@@ -16,4 +16,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: gpu-resource-driver
-    namespace: flux-system

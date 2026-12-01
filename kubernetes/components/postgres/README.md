@@ -147,8 +147,7 @@ spec:
     prune: true
     sourceRef:
         kind: ExternalArtifact
-        name: <app> # the app directory name
-        namespace: flux-system
+        name: <app> # the app directory name (artifact lives in the app's namespace)
 ```
 
 ### Just command — trigger an immediate base backup

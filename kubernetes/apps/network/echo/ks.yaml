@@ -14,4 +14,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: echo
-    namespace: flux-system

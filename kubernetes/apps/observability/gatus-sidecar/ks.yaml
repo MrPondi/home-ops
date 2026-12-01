@@ -14,4 +14,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: gatus-sidecar
-    namespace: flux-system

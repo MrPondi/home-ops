@@ -258,8 +258,7 @@ spec:
     prune: true
     sourceRef:
         kind: ExternalArtifact
-        name: <app> # the app directory name (one ExternalArtifact per kubernetes/apps/<namespace>/<app>/)
-        namespace: flux-system
+        name: <app> # the app directory name (one ExternalArtifact per kubernetes/apps/<namespace>/<app>/, in <namespace>)
     wait: false
 ```
 

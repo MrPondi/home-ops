@@ -20,5 +20,4 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: devbox
-    namespace: flux-system
   wait: false

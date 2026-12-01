@@ -19,4 +19,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: jellyfin
-    namespace: flux-system

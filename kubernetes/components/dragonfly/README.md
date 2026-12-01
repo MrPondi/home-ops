@@ -49,8 +49,7 @@ spec:
     prune: true
     sourceRef:
         kind: ExternalArtifact
-        name: <app> # the app directory name
-        namespace: flux-system
+        name: <app> # the app directory name (artifact lives in the app's namespace)
 ```
 
 ### With authentication
@@ -77,8 +76,7 @@ spec:
     prune: true
     sourceRef:
         kind: ExternalArtifact
-        name: <app> # the app directory name
-        namespace: flux-system
+        name: <app> # the app directory name (artifact lives in the app's namespace)
 ```
 
 Labeled consumers (`components.dragonfly/enabled=true`) x6: `pelican` (default, +authentication), `nextcloud` (default), `toolhive-config` (ai, +authentication, +cluster-mode non-cluster, `DRAGONFLY_APP_NAME` `virtualmcpserver`), `searxng` (ai), `litellm` (ai), `open-webui` (ai). Only `toolhive-config` sets `DRAGONFLY_APP_NAME`; all others default to `${APP}`.

@@ -16,4 +16,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: dragonfly-operator
-    namespace: flux-system

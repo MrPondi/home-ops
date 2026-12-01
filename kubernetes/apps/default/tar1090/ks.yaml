@@ -20,4 +20,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: tar1090
-    namespace: flux-system

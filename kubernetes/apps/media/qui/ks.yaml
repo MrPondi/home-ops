@@ -20,4 +20,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: qui
-    namespace: flux-system

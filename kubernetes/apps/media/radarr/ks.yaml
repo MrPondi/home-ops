@@ -25,4 +25,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: radarr
-    namespace: flux-system

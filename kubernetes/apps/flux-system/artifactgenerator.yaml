@@ -5,9 +5,12 @@ kind: ArtifactGenerator
 metadata:
   name: apps
 spec:
-  # One ExternalArtifact per app directory, named after the directory: app directory names must be unique across namespaces
+  # One ExternalArtifact per app directory, named after the directory and published in the app's
+  # namespace next to its Kustomizations (sourceRef without namespace). App directory names stay
+  # unique across namespaces (audit-enforced), since an app's Kustomizations are named after it.
   artifacts:
     - name: "{app}"
+      namespace: "{namespace}"
       copy:
         - from: "@repo/kubernetes/apps/{namespace}/{app}/**"
           to: "@artifact/kubernetes/apps/{namespace}/{app}/"

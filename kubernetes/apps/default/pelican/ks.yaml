@@ -26,4 +26,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: pelican
-    namespace: flux-system

@@ -16,4 +16,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: cilium
-    namespace: flux-system

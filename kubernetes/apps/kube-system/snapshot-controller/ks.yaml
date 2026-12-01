@@ -11,5 +11,4 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: snapshot-controller
-    namespace: flux-system
   wait: true

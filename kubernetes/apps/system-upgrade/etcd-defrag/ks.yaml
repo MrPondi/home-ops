@@ -11,4 +11,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: etcd-defrag
-    namespace: flux-system
