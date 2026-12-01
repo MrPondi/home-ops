@@ -60,6 +60,22 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+    # mDNS discovery multicast (zeroconf integration); pod is not on hostNetwork, so this only
+    # silences POLICY_DENIED drops, discovery itself can't reach the LAN
+    - toCIDRSet:
+        - cidr: 224.0.0.251/32
+      toPorts:
+        - ports:
+            - port: "5353"
+              protocol: UDP
+    # SSDP discovery multicast + broadcast (ssdp integration); same as above
+    - toCIDRSet:
+        - cidr: 239.255.255.250/32
+        - cidr: 255.255.255.255/32
+      toPorts:
+        - ports:
+            - port: "1900"
+              protocol: UDP
     # zwave-js-ui websocket server (Z-Wave JS integration)
     - toEndpoints:
         - matchLabels:

@@ -7,4 +7,5 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
+  - ./prometheusrule.yaml
   - ./referencegrant.yaml
