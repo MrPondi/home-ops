@@ -276,9 +276,9 @@ spec:
       enabled: true
       spec:
         extraArgs:
+          fileCollector.extraFields: '{"log_source":"cilium-hubble"}'
           # Cilium hubble exported flows on the node (rotated by the exporter)
           fileCollector.glob: /var/run/cilium/hubble/policy-drops*.log
-          fileCollector.extraFields: '{"log_source":"cilium-hubble"}'
           # hubble flow summary (e.g. "ICMPv6 NeighborSolicitation") as _msg; file collector only tails hubble drops
           fileCollector.msgField: flow.Summary,message,msg,log
           # single stream per node instead of default hostname+file → stream-filterable & compress better
@@ -302,6 +302,7 @@ spec:
             - kubernetes.pod_namespace
             - kubernetes.container_name
             - kubernetes.pod_labels.app.kubernetes.io/name
+        logFormat: json
         remoteWriteSettings:
           maxDiskUsagePerURL: 10GB
         # Same host dir as the old victoria-logs-collector, so its checkpoints carry over
@@ -411,11 +412,12 @@ spec:
             namespace: network
       spec:
         extraArgs:
+          # Not spec.downsampling: the operator validates that field against a license key
           downsampling.period: 30d:5m,180d:1h
           # Enterprise binaries since v1.156.0 run on accepting the EULA (non-production use)
           eula: "true"
         image:
-          repository: victoriametrics/victoria-metrics
+          repository: quay.io/victoriametrics/victoria-metrics
           tag: v1.157.0-enterprise@sha256:15d810322c8a8667ef4e3e5fc422cf860589904453b1a0690750bbc3ba6118d2
         resources:
           requests:
