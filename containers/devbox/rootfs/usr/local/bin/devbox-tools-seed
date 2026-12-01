@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Seed /home/linuxbrew (the devbox-tools PVC, shared by the devbox and harness containers) from the
+# copies staged in the image. Idempotent and serialised with a lock on the volume, since every
+# container sharing it runs this at the same time. Never overwrites what is already there.
+set -euo pipefail
+
+seed=/usr/local/share/devbox/tools-seed
+tools=/home/linuxbrew
+krew_root="${KREW_ROOT:-${tools}/krew}"
+
+exec 9> "${tools}/.seed.lock"
+flock --timeout 600 9
+
+mkdir -p "${krew_root}" "${MISE_DATA_DIR:-${tools}/mise}"
+
+# Homebrew bottles need the /home/linuxbrew/.linuxbrew prefix; a brew updated on the volume wins
+if [[ ! -e "${tools}/.linuxbrew" ]]; then
+  rm -rf "${tools}/.linuxbrew.tmp"
+  cp -a "${seed}/.linuxbrew" "${tools}/.linuxbrew.tmp"
+  mv "${tools}/.linuxbrew.tmp" "${tools}/.linuxbrew"
+fi
+
+# every krew command fails until its index exists, brew bundle's `krew` entries included
+if [[ ! -d "${krew_root}/index/default/.git" ]]; then
+  mkdir -p "${krew_root}/index"
+  rm -rf "${krew_root}/index/default" "${krew_root}/index/.default.tmp"
+  cp -a "${seed}/krew-index" "${krew_root}/index/.default.tmp"
+  mv "${krew_root}/index/.default.tmp" "${krew_root}/index/default"
+fi
+
+# brew runs kubectl-krew under `env -i`, which drops KREW_ROOT, so krew falls back to ~/.krew;
+# point that at KREW_ROOT (unless it holds real files)
+if [[ "${krew_root}" != "${HOME}/.krew" && ! -L "${HOME}/.krew" ]]; then
+  if [[ -z "$(find "${HOME}/.krew" -type f -print -quit 2> /dev/null)" ]]; then
+    rm -rf "${HOME}/.krew"
+    ln -s "${krew_root}" "${HOME}/.krew"
+  else
+    echo "warning: ${HOME}/.krew holds files, not linking it to ${krew_root}" >&2
+  fi
+fi

@@ -17,57 +17,11 @@ spec:
           reloader.stakater.com/auto: "true"
         pod:
           terminationGracePeriodSeconds: 60
-        initContainers:
-          tools-seed:
-            image: &image
-              repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:964df5cd372688502d319c58f8140523ec4d9e59074c3c75352954e19d0427a3
-            command:
-              - /bin/bash
-              - -euc
-              - |
-                mkdir -p /mnt/tools/krew /mnt/tools/mise
-                rm -rf /mnt/tools/.linuxbrew.tmp
-                if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && ! -e /mnt/tools/.linuxbrew ]]; then
-                  cp -a /home/linuxbrew/.linuxbrew /mnt/tools/.linuxbrew.tmp
-                  mv /mnt/tools/.linuxbrew.tmp /mnt/tools/.linuxbrew
-                fi
-                # brew runs kubectl-krew under `env -i`, which drops KREW_ROOT, so krew falls
-                # back to ~/.krew; point that at the tools PVC root (unless it holds real files)
-                if [[ ! -L /home/dev/.krew ]]; then
-                  if [[ -z "$(find /home/dev/.krew -type f -print -quit 2>/dev/null)" ]]; then
-                    rm -rf /home/dev/.krew
-                    ln -s /home/linuxbrew/krew /home/dev/.krew
-                  else
-                    echo "warning: /home/dev/.krew holds files, not linking it to /home/linuxbrew/krew" >&2
-                  fi
-                fi
-                # every krew command fails until its index exists, brew bundle's `krew` entries included
-                if [[ ! -d /mnt/tools/krew/index/default/.git ]]; then
-                  rm -rf /mnt/tools/krew/index/default /mnt/tools/krew/index/.default.tmp
-                  mkdir -p /mnt/tools/krew/index
-                  if timeout 300 git clone --quiet https://github.com/kubernetes-sigs/krew-index.git /mnt/tools/krew/index/.default.tmp; then
-                    mv /mnt/tools/krew/index/.default.tmp /mnt/tools/krew/index/default
-                  else
-                    rm -rf /mnt/tools/krew/index/.default.tmp
-                    echo "warning: krew index clone failed, run 'kubectl krew update'" >&2
-                  fi
-                fi
-            env:
-              TZ: Europe/Warsaw
-            resources:
-              requests:
-                cpu: 10m
-                memory: 32Mi
-              limits:
-                memory: 256Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
         containers:
           devbox:
-            image: *image
+            image:
+              repository: ghcr.io/mrpondi/devbox
+              tag: rolling@sha256:964df5cd372688502d319c58f8140523ec4d9e59074c3c75352954e19d0427a3
             args:
               - /usr/local/bin/devbox-sshd
             env:
@@ -204,7 +158,5 @@ spec:
         suffix: tools
         advancedMounts:
           devbox:
-            tools-seed:
-              - path: /mnt/tools
             devbox:
               - path: /home/linuxbrew
