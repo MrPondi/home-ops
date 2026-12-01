@@ -22,7 +22,8 @@ Flux Kustomizations):
 5. Per-app artifacts (ArtifactGenerator `apps`): app directory names under
    `apps/<namespace>/<app>/` are unique across namespaces, and every
    `sourceRef` in `apps/<namespace>/<app>/ks.yaml` is
-   `{kind: ExternalArtifact, name: <app>, namespace: flux-system}`.
+   `{kind: ExternalArtifact, name: <app>}` (the artifact lives in the app's
+   namespace, so the sourceRef carries none).
 
 Usage:
     uv run scripts/kustomization_order_audit.py [--path kubernetes/] [--quiet]

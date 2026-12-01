@@ -7,7 +7,7 @@ metadata:
 spec:
   # One ExternalArtifact per app directory, named after the directory and published in the app's
   # namespace next to its Kustomizations (sourceRef without namespace). App directory names stay
-  # unique across namespaces: flate drops same-named Kustomizations across namespaces.
+  # unique across namespaces (audit-enforced), since an app's Kustomizations are named after it.
   artifacts:
     - name: "{app}"
       namespace: "{namespace}"
