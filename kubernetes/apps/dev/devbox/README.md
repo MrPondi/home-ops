@@ -1,10 +1,10 @@
 # devbox
 
-A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https://paseo.sh) is available but disabled) run coding agents (claude, codex, opencode) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
+A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https://paseo.sh) is available but disabled) run coding agents (claude, codex, opencode, agy) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
 
 Images, built from [`containers/devbox/`](../../../../containers/devbox/) with `docker buildx bake` (`docker-bake.hcl`) by `.github/workflows/devbox-image.yaml`:
 
-- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs, Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
+- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs (claude, codex, opencode, agy), Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
 - `ghcr.io/mrpondi/devbox-paseo` (`harnesses/paseo/Dockerfile`): `devbox` plus the Paseo daemon (still built; its component is disabled).
 - `ghcr.io/mrpondi/devbox-t3code` (`harnesses/t3code/Dockerfile`): `devbox` plus the `t3` server (release tarball, pinned).
 
@@ -53,6 +53,7 @@ Bitwarden item `devbox` → Secret `devbox-secret`:
 ssh dev@devbox.pondi.dev
 claude            # already authenticated via CLAUDE_CODE_OAUTH_TOKEN; first run only does onboarding
 codex login       # optional, stored in ~/.codex
+agy               # optional: Antigravity CLI, signs in with Google on first run, stored in ~/.gemini
 gh auth login && gh auth setup-git
 git config --global user.name "…" && git config --global user.email "…"
 mkdir -p ~/workspace
