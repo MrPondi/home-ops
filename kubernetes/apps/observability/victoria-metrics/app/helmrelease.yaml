@@ -275,22 +275,16 @@ spec:
     vlagent:
       enabled: true
       spec:
+        # Hubble policy-drop flows (cilium hubble.export.dynamic)
         extraArgs:
           fileCollector.extraFields: '{"log_source":"cilium-hubble"}'
-          # Cilium hubble exported flows on the node (rotated by the exporter)
           fileCollector.glob: /var/run/cilium/hubble/policy-drops*.log
-          # hubble flow summary (e.g. "ICMPv6 NeighborSolicitation") as _msg; file collector only tails hubble drops
           fileCollector.msgField: flow.Summary,message,msg,log
-          # single stream per node instead of default hostname+file → stream-filterable & compress better
           fileCollector.streamFields: hostname,log_source
-          # use the flow event time, not tailing time
           fileCollector.timeField: time
         k8sCollector:
-          enabled: true
           decolorizeFields:
             - _msg
-          includePodLabels: true
-          # _msg sources (first match wins): defaults + structlog `event` (authentik) + nested `error.message` (JSON-RPC/MCP servers)
           msgFields:
             - message
             - msg
@@ -305,7 +299,6 @@ spec:
         logFormat: json
         remoteWriteSettings:
           maxDiskUsagePerURL: 10GB
-        # Same host dir as the old victoria-logs-collector, so its checkpoints carry over
         tmpDataPath: /var/lib/vl-collector
         volumeMounts:
           - name: hubble-flows
@@ -412,9 +405,8 @@ spec:
             namespace: network
       spec:
         extraArgs:
-          # Not spec.downsampling: the operator validates that field against a license key
+          # spec.downsampling requires a license key
           downsampling.period: 30d:5m,180d:1h
-          # Enterprise binaries since v1.156.0 run on accepting the EULA (non-production use)
           eula: "true"
         image:
           repository: quay.io/victoriametrics/victoria-metrics
