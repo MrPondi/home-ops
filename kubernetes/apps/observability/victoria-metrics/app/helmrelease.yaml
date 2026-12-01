@@ -273,7 +273,40 @@ spec:
       operator:
         enable_converter_ownership: true
     vlagent:
-      enabled: false
+      enabled: true
+      spec:
+        # Hubble policy-drop flows (cilium hubble.export.dynamic)
+        extraArgs:
+          fileCollector.extraFields: '{"log_source":"cilium-hubble"}'
+          fileCollector.glob: /var/run/cilium/hubble/policy-drops*.log
+          fileCollector.msgField: flow.Summary,message,msg,log
+          fileCollector.streamFields: hostname,log_source
+          fileCollector.timeField: time
+        k8sCollector:
+          decolorizeFields:
+            - _msg
+          msgFields:
+            - message
+            - msg
+            - log
+            - event
+            - error.message
+          streamFields:
+            - kubernetes.pod_name
+            - kubernetes.pod_namespace
+            - kubernetes.container_name
+            - kubernetes.pod_labels.app.kubernetes.io/name
+        remoteWriteSettings:
+          maxDiskUsagePerURL: 10GB
+        volumeMounts:
+          - name: hubble-flows
+            mountPath: /var/run/cilium/hubble
+            readOnly: true
+        volumes:
+          - name: hubble-flows
+            hostPath:
+              path: /var/run/cilium/hubble
+              type: Directory
     vlsingle:
       enabled: true
       route:
@@ -314,7 +347,7 @@ spec:
           limits:
             memory: 2Gi
         retentionMaxDiskSpaceUsageBytes: 45GiB
-        retentionPeriod: 30d
+        retentionPeriod: 1y
         storage:
           storageClassName: longhorn
           resources:
@@ -363,18 +396,25 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
+        extraArgs:
+          # spec.downsampling requires a license key
+          downsampling.period: 30d:5m,180d:1h
+          eula: "true"
+        image:
+          repository: quay.io/victoriametrics/victoria-metrics
+          tag: v1.157.0-enterprise@sha256:15d810322c8a8667ef4e3e5fc422cf860589904453b1a0690750bbc3ba6118d2
         resources:
           requests:
             cpu: 150m
             memory: 1Gi
           limits:
             memory: 4Gi
-        retentionPeriod: 90d
+        retentionPeriod: 1y
         storage:
           storageClassName: longhorn
           resources:
             requests:
-              storage: 150Gi
+              storage: 100Gi
           dataSourceRef:
             apiGroup: kopiur.home-operations.com
             kind: Restore
