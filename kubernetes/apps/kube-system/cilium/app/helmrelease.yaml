@@ -45,7 +45,7 @@ spec:
       enabled: true
       eventBufferCapacity: "65535"
       # Per-flow export of dropped flows to /var/run/cilium/hubble/ (hostPath),
-      # collected by victoria-logs-collector on the node. JSON lines, hot-reloadable.
+      # collected by the vlagent DaemonSet (victoria-metrics stack) on the node. JSON lines, hot-reloadable.
       export:
         dynamic:
           enabled: true
