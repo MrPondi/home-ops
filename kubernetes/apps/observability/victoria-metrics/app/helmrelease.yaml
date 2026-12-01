@@ -150,27 +150,6 @@ spec:
         datasource: prometheus
         host: https://grafana.pondi.dev
     extraRules:
-      # Replaces the authentik chart's prometheus.rules: its recording rules match no exported
-      # metric names and its PendingMigrations/FailedSystemTasks alerts read metrics the server
-      # doesn't export.
-      authentik-rules:
-        groups:
-          - name: authentik
-            rules:
-              - alert: AuthentikNoWorkersConnected
-                annotations:
-                  summary: authentik has no connected workers
-                expr: max(authentik_tasks_workers) < 1
-                for: 10m
-                labels:
-                  severity: critical
-              - alert: AuthentikOutpostDisconnected
-                annotations:
-                  summary: authentik outpost {{ $labels.outpost }} has no connected instances
-                expr: sum by (outpost) (authentik_outposts_connected) < 1
-                for: 30m
-                labels:
-                  severity: critical
       dockerhub-rules:
         groups:
           - name: dockerhub
