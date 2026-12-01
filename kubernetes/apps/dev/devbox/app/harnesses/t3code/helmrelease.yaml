@@ -57,6 +57,11 @@ spec:
               readOnlyRootFilesystem: false
             workingDir: /home/dev
     persistence:
+      scratch:
+        advancedMounts:
+          devbox:
+            t3code:
+              - path: /scratch
       tools:
         advancedMounts:
           devbox:

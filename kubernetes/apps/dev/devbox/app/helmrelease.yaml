@@ -147,6 +147,18 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /run/dind
+      # agent temp dirs; devbox-entrypoint points CLAUDE_CODE_TMPDIR and /tmp/opencode here
+      scratch:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        retain: true
+        size: 10Gi
+        storageClass: longhorn
+        suffix: scratch
+        advancedMounts:
+          devbox:
+            devbox:
+              - path: /scratch
       tmp:
         type: emptyDir
       tools:

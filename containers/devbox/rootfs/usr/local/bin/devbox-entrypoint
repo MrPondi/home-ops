@@ -7,4 +7,15 @@ if ! /usr/local/bin/devbox-tools-seed; then
   echo "warning: devbox-tools-seed failed, brew/krew may be missing on /home/linuxbrew" >&2
 fi
 
+# Agent temp dirs on the devbox-scratch volume, so they outlive the pod's /tmp emptyDir. Claude Code
+# creates its private per-uid dir (claude-<uid>, 0700) under CLAUDE_CODE_TMPDIR itself; opencode only
+# follows os.tmpdir(), so /tmp/opencode (on the /tmp emptyDir every container shares) becomes a link.
+if [[ -d /scratch && -w /scratch ]]; then
+  export CLAUDE_CODE_TMPDIR=/scratch
+  mkdir -p /scratch/opencode
+  if [[ ! -e /tmp/opencode && ! -L /tmp/opencode ]]; then
+    ln -s /scratch/opencode /tmp/opencode 2> /dev/null || true
+  fi
+fi
+
 exec "$@"

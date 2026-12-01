@@ -64,6 +64,11 @@ spec:
               readOnlyRootFilesystem: false
             workingDir: /home/dev
     persistence:
+      scratch:
+        advancedMounts:
+          devbox:
+            paseo:
+              - path: /scratch
       tools:
         advancedMounts:
           devbox:

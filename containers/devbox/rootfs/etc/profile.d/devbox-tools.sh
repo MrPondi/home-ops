@@ -1,6 +1,10 @@
 # shellcheck shell=sh
 [ -n "${__devbox_tools_sourced:-}" ] && return
 __devbox_tools_sourced=1
+# sshd scrubs the container env; devbox-entrypoint sets the same for the container's own processes
+if [ -d /scratch ] && [ -w /scratch ]; then
+  export CLAUDE_CODE_TMPDIR=/scratch
+fi
 case ":${PATH}:" in
   *":${KREW_ROOT:-$HOME/.krew}/bin:"*) ;;
   *) PATH="${KREW_ROOT:-$HOME/.krew}/bin:${PATH}" ;;
