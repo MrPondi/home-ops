@@ -51,5 +51,12 @@ spec:
           - groups:
               - authentik Admins
             role: user
+        # File browser: bound to authentik Admins in rolebinding.yaml
+        browseRole: true
+        execPolicy:
+          enabled: true
+          subjects:
+            - kind: Group
+              name: authentik Admins
       serviceMonitor:
         enabled: true
