@@ -24,12 +24,8 @@ resource "authentik_application" "kopiur" {
   open_in_new_tab   = true
 }
 
-resource "authentik_group" "kopiur-access" {
-  name = "Kopiur access"
-}
-
 resource "authentik_policy_binding" "kopiur-access" {
   target = authentik_application.kopiur.uuid
-  group  = authentik_group.kopiur-access.id
+  group  = authentik_group.admins.id
   order  = 10
 }
