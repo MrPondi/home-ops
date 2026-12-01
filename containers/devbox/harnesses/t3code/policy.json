@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "organization": "home-ops",
-  "supportUrl": "https://github.com/MrPondi/home-ops",
   "settings": {
     "enableProviderUpdateChecks": { "value": false, "locked": true }
   },
