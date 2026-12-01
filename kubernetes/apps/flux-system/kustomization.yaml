@@ -14,4 +14,5 @@ resources:
   - ./artifactgenerator.yaml
   - ./namespace.yaml
   - ./flux-operator/ks.yaml
-  - ./konflate/ks.yaml
+  # Disabled until konflate ships a flate that understands ExternalArtifact sources
+  # - ./konflate/ks.yaml
