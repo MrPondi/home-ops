@@ -35,3 +35,21 @@ spec:
         cpu: 100m
       limits:
         memory: 2Gi
+    ui:
+      auth:
+        # App port is CNP-limited to envoy-internal (plus host-network pods)
+        acknowledgeNoProxySecret: true
+        allowedGroups:
+          - authentik Admins
+        emailHeader: X-authentik-email
+        groupsHeader: X-authentik-groups
+        groupsSeparator: "|"
+        userHeader: X-authentik-username
+      enabled: true
+      rbac:
+        bindings:
+          - groups:
+              - authentik Admins
+            role: user
+      serviceMonitor:
+        enabled: true
