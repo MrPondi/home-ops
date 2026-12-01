@@ -40,7 +40,7 @@ spec:
         # App port is CNP-limited to envoy-internal (plus host-network pods)
         acknowledgeNoProxySecret: true
         allowedGroups:
-          - authentik Admins
+          - Kopiur access
         emailHeader: X-authentik-email
         groupsHeader: X-authentik-groups
         groupsSeparator: "|"
@@ -49,7 +49,7 @@ spec:
       rbac:
         bindings:
           - groups:
-              - authentik Admins
+              - Kopiur access
             role: user
       serviceMonitor:
         enabled: true
