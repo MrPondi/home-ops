@@ -43,7 +43,6 @@ spec:
       # Reclaim replica dirs left behind by deleted volumes (orphans) after the grace period
       orphanResourceAutoDeletion: replica-data
 
-    # Leader + warm standbys by default (3); standbys add nothing on one node
     longhornGlobalManager:
       replicas: 1
 
