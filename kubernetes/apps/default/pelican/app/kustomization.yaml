@@ -6,7 +6,6 @@ resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
-  - ./ocirepository.yaml
 patches:
   - patch: |-
       apiVersion: kopiur.home-operations.com/v1alpha1

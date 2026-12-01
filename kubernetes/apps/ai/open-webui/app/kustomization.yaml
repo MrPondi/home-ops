@@ -7,4 +7,3 @@ resources:
   - ./helmrelease.yaml
   - ./litellmkey.yaml
   - ./networkpolicy.yaml
-  - ./ocirepository.yaml

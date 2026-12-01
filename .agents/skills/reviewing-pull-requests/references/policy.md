@@ -4,7 +4,7 @@ House rules for judging a change here. `AGENTS.md` remains the source for conven
 
 ## HelmRelease requirements
 
-- Every application is a Flux `HelmRelease` with `spec.chartRef` pointing at the **per-app `OCIRepository`** (named after the app, in its own `ocirepository.yaml`) pinned by `ref.tag`, and a `spec.interval`.
+- Every application is a Flux `HelmRelease` with an inline **`OCIRepository` chart template** (`spec.chart.kind: OCIRepository`, `spec.chart.spec.url`) pinned by `spec.chart.spec.ref.tag`, and a `spec.interval`.
 - `install`/`upgrade`/`rollback`/`remediation` defaults are patched globally by the root `flux-system` Kustomization — do not add them per-app, and do not flag their absence.
 - `metadata.namespace` is **never** set inline on `HelmRelease`/`Kustomization` resources (see Conventions) — reviewers MUST NOT flag its absence.
 - Postgres/Dragonfly components arrive via labels (see "Label-driven components") — do not flag their absence from `spec.components`.
@@ -17,7 +17,7 @@ House rules for judging a change here. `AGENTS.md` remains the source for conven
 ## Image & digest policy
 
 - Container images: prefer `@sha256:` digests over version tags for reproducibility.
-- OCI chart artifacts pulled via `OCIRepository` are **exempt**: pin by tag/version.
+- OCI chart artifacts pulled via an `OCIRepository` chart template are **exempt**: pin by tag/version.
 - Reject updates from untrusted registries; prefer GHCR.io and registry.k8s.io, Docker Hub only as fallback (avoid it for critical infrastructure components).
 
 ## Breaking change detection

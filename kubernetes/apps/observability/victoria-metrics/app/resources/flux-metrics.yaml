@@ -105,10 +105,11 @@ kube-state-metrics:
                     - history
                     - "0"
                     - appVersion
-                  chart_ref_name:
+                  chart_url:
                     - spec
-                    - chartRef
-                    - name
+                    - chart
+                    - spec
+                    - url
                   chart_source_name:
                     - spec
                     - chart

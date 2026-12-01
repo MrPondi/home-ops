@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: mariadb-operator
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: mariadb-operator
+    spec:
+      ref:
+        tag: 26.10.2
+      url: oci://ghcr.io/mariadb-operator/charts/mariadb-operator
   interval: 1h
   values:
     crds:

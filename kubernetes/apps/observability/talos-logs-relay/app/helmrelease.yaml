@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: &app talos-logs-relay
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: talos-logs-relay
+    spec:
+      ref:
+        tag: 0.59.0
+      url: oci://ghcr.io/fluent/helm-charts/fluent-bit
   interval: 1h
   values:
     config:
