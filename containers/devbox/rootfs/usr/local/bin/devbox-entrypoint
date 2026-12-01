@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Entrypoint of the devbox image and every harness image built FROM it: seed the shared tools
+# volume, then run the container's command. A failed seed leaves the tools missing, not the box down.
+set -euo pipefail
+
+if ! /usr/local/bin/devbox-tools-seed; then
+  echo "warning: devbox-tools-seed failed, brew/krew may be missing on /home/linuxbrew" >&2
+fi
+
+exec "$@"

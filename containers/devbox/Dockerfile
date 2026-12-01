@@ -13,6 +13,10 @@ ARG OPENCODE_VERSION=1.19.6
 ARG MISE_VERSION=v2026.12.0
 # renovate: datasource=github-tags depName=Homebrew/brew
 ARG HOMEBREW_VERSION=7.0.18
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+ARG KUBECTL_VERSION=v1.37.3
+# renovate: datasource=github-releases depName=kubernetes-sigs/krew
+ARG KREW_VERSION=v0.5.0
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -100,16 +104,44 @@ RUN set -eux; \
     mise --version
 
 RUN set -eux; \
-    brew_dir=/home/linuxbrew/.linuxbrew; \
-    mkdir -p "${brew_dir}/bin" /home/linuxbrew/mise; \
-    git clone --depth 1 --branch "${HOMEBREW_VERSION}" https://github.com/Homebrew/brew "${brew_dir}/Homebrew"; \
-    ln -s ../Homebrew/bin/brew "${brew_dir}/bin/brew"; \
-    chown -R 1000:1000 /home/linuxbrew; \
-    runuser -u dev -- "${brew_dir}/bin/brew" --version
+    arch="$(dpkg --print-architecture)"; \
+    case "${arch}" in \
+      amd64|arm64) ;; \
+      *) echo "unsupported arch" >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    base="https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${arch}"; \
+    curl -fsSL -o "${tmp}/kubectl" "${base}/kubectl"; \
+    echo "$(curl -fsSL "${base}/kubectl.sha256")  ${tmp}/kubectl" | sha256sum -c -; \
+    install -m 0755 "${tmp}/kubectl" /usr/local/bin/kubectl; \
+    base="https://github.com/kubernetes-sigs/krew/releases/download/${KREW_VERSION}"; \
+    tarball="krew-linux_${arch}.tar.gz"; \
+    curl -fsSL -o "${tmp}/${tarball}" "${base}/${tarball}"; \
+    echo "$(curl -fsSL "${base}/${tarball}.sha256")  ${tmp}/${tarball}" | sha256sum -c -; \
+    tar -xzf "${tmp}/${tarball}" -C "${tmp}" "./krew-linux_${arch}"; \
+    install -m 0755 "${tmp}/krew-linux_${arch}" /usr/local/bin/kubectl-krew; \
+    kubectl version --client; \
+    KREW_ROOT="${tmp}/krew" kubectl krew version; \
+    rm -rf "${tmp}"
+
+# /home/linuxbrew is the devbox-tools PVC mount, which hides whatever the image puts there, so the
+# Homebrew prefix and the krew plugin index are staged under /usr/local/share and copied onto the
+# volume by devbox-tools-seed on first start
+RUN set -eux; \
+    seed=/usr/local/share/devbox/tools-seed; \
+    mkdir -p "${seed}/.linuxbrew/bin" /home/linuxbrew/krew /home/linuxbrew/mise; \
+    git clone --depth 1 --branch "${HOMEBREW_VERSION}" https://github.com/Homebrew/brew "${seed}/.linuxbrew/Homebrew"; \
+    ln -s ../Homebrew/bin/brew "${seed}/.linuxbrew/bin/brew"; \
+    git clone --depth 1 https://github.com/kubernetes-sigs/krew-index.git "${seed}/krew-index"; \
+    chown -R 1000:1000 "${seed}" /home/linuxbrew
 
 COPY rootfs/ /
 RUN set -eux; \
-    chmod 0755 /usr/local/bin/devbox-sshd /etc/profile.d/devbox-tools.sh; \
+    chmod 0755 \
+      /etc/profile.d/devbox-tools.sh \
+      /usr/local/bin/devbox-entrypoint \
+      /usr/local/bin/devbox-sshd \
+      /usr/local/bin/devbox-tools-seed; \
     printf '\n. /etc/profile.d/devbox-tools.sh\n' >> /etc/bash.bashrc
 
 ENV DISABLE_AUTOUPDATER=1 \
@@ -122,5 +154,11 @@ ENV DISABLE_AUTOUPDATER=1 \
 
 USER 1000:1000
 WORKDIR /home/dev
-ENTRYPOINT ["/usr/bin/tini", "--"]
+# smoke-test the seed, then drop its output: the volumes mounted over these paths get their own copy
+RUN set -eux; \
+    devbox-tools-seed; \
+    brew --version; \
+    kubectl krew search browse-pvc; \
+    rm -rf /home/linuxbrew/.linuxbrew /home/linuxbrew/.seed.lock /home/linuxbrew/krew/index "${HOME}/.krew" "${XDG_CACHE_HOME}/Homebrew"
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/devbox-entrypoint"]
 CMD ["/usr/local/bin/devbox-sshd"]

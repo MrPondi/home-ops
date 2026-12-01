@@ -4,7 +4,7 @@ A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https
 
 Images, built from [`containers/devbox/`](../../../../containers/devbox/) with `docker buildx bake` (`docker-bake.hcl`) by `.github/workflows/devbox-image.yaml`:
 
-- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs, Docker CLI, gh, mise, the Homebrew seed and sshd.
+- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs, Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
 - `ghcr.io/mrpondi/devbox-paseo` (`harnesses/paseo/Dockerfile`): `devbox` plus the Paseo daemon (still built; its component is disabled).
 - `ghcr.io/mrpondi/devbox-t3code` (`harnesses/t3code/Dockerfile`): `devbox` plus the `t3` server (release tarball, pinned).
 
@@ -24,7 +24,7 @@ One StatefulSet pod (`devbox-0`) with these containers:
 Volumes:
 
 - **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/dev` in **every** container. It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical in every container, because dockerd resolves bind mounts inside the dind container. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
-- **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and each harness. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. The `tools-seed` init container copies the image's Homebrew onto it on first start, clones the krew plugin index and links `~/.krew` to `KREW_ROOT`. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
+- **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and each harness. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. Every container built from the devbox image runs `devbox-tools-seed` from its entrypoint (`devbox-entrypoint`, under a lock on the volume): on first start it copies the Homebrew prefix and the krew plugin index staged in the image onto the volume, and links `~/.krew` to `KREW_ROOT`. Nothing already on the volume is overwritten, so a `brew update` or `kubectl krew update` sticks. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
 - **`docker-devbox-0`** (100Gi, **not backed up**): `/var/lib/docker`. It holds images, build cache and compose volumes, including the dev MariaDB data.
 
 Network (`dev` is a fail-closed namespace):
