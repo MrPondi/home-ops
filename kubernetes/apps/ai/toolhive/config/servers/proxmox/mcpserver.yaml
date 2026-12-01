@@ -21,7 +21,7 @@ spec:
       value: "false"
     - name: TOOL_ROUTING # ToolHive's vMCP already does tool routing; in-server routing needs fastembed + HF downloads
       value: "false"
-    - name: PROXMOX_READ_ONLY
+    - name: PROXMOX_READ_ONLY # no-op in this image (nothing reads it); svc-homelab@pve PVEAuditor ACL keeps it read-only
       value: "true"
   secrets:
     - name: toolhive-proxmox-token-secret
