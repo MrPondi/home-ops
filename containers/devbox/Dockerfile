@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS devbox
 
+# renovate: datasource=custom.antigravity-cli depName=antigravity-cli
+ARG ANTIGRAVITY_CLI_VERSION=1.5.21-6662629461196800
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.333
 # renovate: datasource=npm depName=@openai/codex
@@ -87,6 +89,25 @@ RUN set -eux; \
     docker --version; \
     docker compose version
 
+# Antigravity CLI (agy): Google ships no checksum file, so the download is checked against
+# the MD5 that GCS serves for the object (x-goog-hash). Its state lives in ~/.gemini.
+RUN set -eux; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) agy_dir=linux-x64; agy_arch=x64 ;; \
+      arm64) agy_dir=linux-arm; agy_arch=arm64 ;; \
+      *) echo "unsupported arch" >&2; exit 1 ;; \
+    esac; \
+    url="https://storage.googleapis.com/antigravity-public/antigravity-cli/${ANTIGRAVITY_CLI_VERSION}/${agy_dir}/cli_linux_${agy_arch}.tar.gz"; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -D "${tmp}/headers" -o "${tmp}/agy.tar.gz" "${url}"; \
+    md5="$(tr -d '\r' < "${tmp}/headers" | sed -n 's/^x-goog-hash: md5=//Ip')"; \
+    test -n "${md5}"; \
+    test "$(openssl dgst -md5 -binary "${tmp}/agy.tar.gz" | base64)" = "${md5}"; \
+    tar -xzf "${tmp}/agy.tar.gz" -C "${tmp}" antigravity; \
+    install -m 0755 "${tmp}/antigravity" /usr/local/bin/agy; \
+    HOME="${tmp}" AGY_CLI_DISABLE_AUTO_UPDATE=true agy --version; \
+    rm -rf "${tmp}"
+
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
       amd64) mise_arch=x64 ;; \
@@ -144,7 +165,8 @@ RUN set -eux; \
       /usr/local/bin/devbox-tools-seed; \
     printf '\n. /etc/profile.d/devbox-tools.sh\n' >> /etc/bash.bashrc
 
-ENV DISABLE_AUTOUPDATER=1 \
+ENV AGY_CLI_DISABLE_AUTO_UPDATE=true \
+    DISABLE_AUTOUPDATER=1 \
     DOCKER_HOST=unix:///run/dind/docker.sock \
     HOMEBREW_NO_ANALYTICS=1 \
     HOMEBREW_NO_ENV_HINTS=1 \

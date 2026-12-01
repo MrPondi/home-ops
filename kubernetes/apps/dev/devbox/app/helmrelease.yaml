@@ -21,7 +21,7 @@ spec:
           devbox:
             image:
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:a463983f59b4cf6a9bd93f4297baedc72cf681927ad45fc8adf4fc2cdb291e83
+              tag: rolling@sha256:9c8f071780844bdaacdce7f8abc77aeb3190781969a4fe49c769bfe22b181aa4
             args:
               - /usr/local/bin/devbox-sshd
             env:
@@ -147,6 +147,18 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /run/dind
+      # agent temp dirs; devbox-entrypoint points CLAUDE_CODE_TMPDIR and /tmp/opencode here
+      scratch:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        retain: true
+        size: 10Gi
+        storageClass: longhorn
+        suffix: scratch
+        advancedMounts:
+          devbox:
+            devbox:
+              - path: /scratch
       tmp:
         type: emptyDir
       tools:

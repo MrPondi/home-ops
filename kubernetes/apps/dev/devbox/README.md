@@ -1,10 +1,10 @@
 # devbox
 
-A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https://paseo.sh) is available but disabled) run coding agents (claude, codex, opencode) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
+A headless dev box. Harness sidecars ([T3 Code](https://t3.codes); [Paseo](https://paseo.sh) is available but disabled) run coding agents (claude, codex, opencode, agy) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
 
 Images, built from [`containers/devbox/`](../../../../containers/devbox/) with `docker buildx bake` (`docker-bake.hcl`) by `.github/workflows/devbox-image.yaml`:
 
-- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs, Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
+- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs (claude, codex, opencode, agy), Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
 - `ghcr.io/mrpondi/devbox-paseo` (`harnesses/paseo/Dockerfile`): `devbox` plus the Paseo daemon (still built; its component is disabled).
 - `ghcr.io/mrpondi/devbox-t3code` (`harnesses/t3code/Dockerfile`): `devbox` plus the `t3` server (release tarball, pinned).
 
@@ -25,6 +25,7 @@ Volumes:
 
 - **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/dev` in **every** container. It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical in every container, because dockerd resolves bind mounts inside the dind container. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
 - **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and each harness. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. Every container built from the devbox image runs `devbox-tools-seed` from its entrypoint (`devbox-entrypoint`, under a lock on the volume): on first start it copies the Homebrew prefix and the krew plugin index staged in the image onto the volume, and links `~/.krew` to `KREW_ROOT`. Nothing already on the volume is overwritten, so a `brew update` or `kubectl krew update` sticks. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
+- **`devbox-scratch`** (10Gi, **not backed up**): `/scratch` in `devbox` and each harness. It holds the agents' temp dirs, which would otherwise live on the `/tmp` emptyDir and vanish with the pod: when `/scratch` is mounted, `devbox-entrypoint` exports `CLAUDE_CODE_TMPDIR=/scratch` (Claude Code then keeps its scratchpads and task output in `/scratch/claude-1000`, a `0700` directory it creates itself) and links `/tmp/opencode` to `/scratch/opencode` (opencode only follows `os.tmpdir()`). `/etc/profile.d/devbox-tools.sh` exports the same variable for SSH sessions, whose environment sshd clears. Nothing prunes it, so clear old session folders when it fills up.
 - **`docker-devbox-0`** (100Gi, **not backed up**): `/var/lib/docker`. It holds images, build cache and compose volumes, including the dev MariaDB data.
 
 Network (`dev` is a fail-closed namespace):
@@ -34,7 +35,7 @@ Network (`dev` is a fail-closed namespace):
 
 ## Harnesses
 
-Each harness is a kustomize component in [`app/harnesses/`](./app/harnesses/): a patch that adds its container (and its `devbox-tools` mount) to the HelmRelease, its Service and HTTPRoute, and an additive CNP for its port. [`app/kustomization.yaml`](./app/kustomization.yaml) lists the enabled ones under `components` (currently only `t3code`). Comment one out to stop running it; enable several to run them side by side.
+Each harness is a kustomize component in [`app/harnesses/`](./app/harnesses/): a patch that adds its container (and its `devbox-tools` and `devbox-scratch` mounts) to the HelmRelease, its Service and HTTPRoute, and an additive CNP for its port. [`app/kustomization.yaml`](./app/kustomization.yaml) lists the enabled ones under `components` (currently only `t3code`). Comment one out to stop running it; enable several to run them side by side.
 
 Turning a harness on or off is an in-place upgrade of the `devbox` HelmRelease: the pod restarts with the new set of containers, and the PVCs and kopiur backups stay as they are. Agents running at that moment are killed. Each harness keeps its own state on the home PVC (`~/.paseo` for Paseo, `~/.t3` for T3 Code), so it picks up where it left off when re-enabled. Harnesses share logins, `~/workspace`, Docker and tools, but not each other's agents or threads; don't point two of them at the same checkout at once.
 
@@ -52,6 +53,7 @@ Bitwarden item `devbox` → Secret `devbox-secret`:
 ssh dev@devbox.pondi.dev
 claude            # already authenticated via CLAUDE_CODE_OAUTH_TOKEN; first run only does onboarding
 codex login       # optional, stored in ~/.codex
+agy               # optional: Antigravity CLI, signs in with Google on first run, stored in ~/.gemini
 gh auth login && gh auth setup-git
 git config --global user.name "…" && git config --global user.email "…"
 mkdir -p ~/workspace

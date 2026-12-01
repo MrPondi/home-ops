@@ -16,6 +16,17 @@
   // The Main ruleset does not require up-to-date branches, and `auto` would
   // still rebase every automerge PR each time main moves
   rebaseWhen: "conflicted",
+  customDatasources: {
+    // The auto-updater manifest only names the latest build; the version (`<semver>-<build>`) is
+    // the path segment of its download URL (containers/devbox/Dockerfile ANTIGRAVITY_CLI_VERSION)
+    "antigravity-cli": {
+      defaultRegistryUrlTemplate: "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json",
+      format: "json",
+      transformTemplates: [
+        '{"releases": [{"version": $match(url, /antigravity-cli\\/([^\\/]+)\\//).groups[0]}]}',
+      ],
+    },
+  },
   packageRules: [
     // Auto-merge rules: Renovate only adds the `automerge` label once every check is green; the
     // renovate-automerge workflow merges when kritika approved the head SHA, otherwise it requests
@@ -166,6 +177,11 @@
       matchManagers: ["dockerfile"],
       matchDepNames: ["devbox"],
       enabled: false,
+    },
+    {
+      description: "Antigravity CLI versions are <semver>-<build>; the build suffix is not a prerelease",
+      matchDatasources: ["custom.antigravity-cli"],
+      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$",
     },
     // Labeling rules
     {
