@@ -315,7 +315,7 @@ spec:
           current: "status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')"
 ```
 
-This mirrors the CNPG `Cluster` Ready condition; `healthCheckExprs` (not `healthChecks`) is required for Flux to gate the Kustomization as healthy.
+This mirrors the CNPG `Cluster` Ready condition. A `healthCheckExprs` entry only applies to objects Flux health-checks, so the same label patch also sets `spec.wait: true`: the Kustomization is Ready only once every applied object, including the `Cluster`, is healthy, and dependants wait for the database.
 
 ## Verification checklist
 
