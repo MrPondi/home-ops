@@ -14,15 +14,17 @@ spec:
     - name: PROXMOX_PORT
       value: "8006"
     - name: PROXMOX_USER
-      value: root@pam
+      value: svc-homelab@pve
+    - name: PROXMOX_TOKEN_NAME # API token: password tickets expire after 2h idle and never recover
+      value: mcp
     - name: PROXMOX_VERIFY_SSL
       value: "false"
     - name: TOOL_ROUTING # ToolHive's vMCP already does tool routing; in-server routing needs fastembed + HF downloads
       value: "false"
-    - name: PROXMOX_READ_ONLY
+    - name: PROXMOX_READ_ONLY # no-op in this image (nothing reads it); svc-homelab@pve PVEAuditor ACL keeps it read-only
       value: "true"
   secrets:
-    - name: toolhive-proxmox-password-secret
-      key: PROXMOX_PASSWORD
+    - name: toolhive-proxmox-token-secret
+      key: PROXMOX_TOKEN_VALUE
   groupRef:
     name: mcp-tools
