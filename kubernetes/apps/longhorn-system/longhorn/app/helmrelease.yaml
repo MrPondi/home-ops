@@ -43,6 +43,9 @@ spec:
       # Reclaim replica dirs left behind by deleted volumes (orphans) after the grace period
       orphanResourceAutoDeletion: replica-data
 
+    longhornGlobalManager:
+      replicas: 1
+
     longhornUI:
       replicas: 1
 
