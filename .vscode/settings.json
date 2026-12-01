@@ -34,12 +34,6 @@
       "fileNames": ["securitypolicy.yaml"]
     },
     {
-      "name": "ocirepository",
-      "base": "installation",
-      "color": "#7FE93A",
-      "fileNames": ["ocirepository.yaml"]
-    },
-    {
       "name": "kustomization",
       "base": "serverless",
       "color": "#E9B13A",

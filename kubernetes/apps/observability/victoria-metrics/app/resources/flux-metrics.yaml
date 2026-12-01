@@ -105,16 +105,11 @@ kube-state-metrics:
                     - history
                     - "0"
                     - appVersion
-                  chart_ref_name:
-                    - spec
-                    - chartRef
-                    - name
-                  chart_source_name:
+                  chart_url:
                     - spec
                     - chart
                     - spec
-                    - sourceRef
-                    - name
+                    - url
           - groupVersionKind:
               group: source.toolkit.fluxcd.io
               version: v1

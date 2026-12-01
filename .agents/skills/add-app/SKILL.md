@@ -13,7 +13,7 @@ Repository-wide conventions live in `AGENTS.md` — read it first.
 - App manifests live in `kubernetes/apps/<namespace>/<app>/`; `ks.yaml` sits at the app root, manifests for each Kustomization go in a subdir (default `app/`)
 - The Namespace object comes from `kubernetes/apps/<namespace>/namespace.yaml` (placeholder `name: _`, renamed by the overlay kustomization's `namespace:` field). The `alerts` component (Flux notifications) is injected by the namespace overlay — never include it in the app itself
 - The namespace overlay wires the `replacements` list (`kubernetes/components/replacements/ks.yaml`, via the overlay's top-level `replacements:` field) which stamps `spec.targetNamespace` onto every Kustomization from the overlay's Namespace object. The replacement is the default and the only mechanism — never set an explicit `targetNamespace` in `ks.yaml`
-- Every app declares its own per-app `OCIRepository` in `ocirepository.yaml`; `app-template` apps point `spec.chartRef.name` at that per-app repo (named after the app). There is no shared/injected chart source
+- Every HelmRelease carries its chart inline as an `OCIRepository` template (`spec.chart.kind: OCIRepository`, `spec.chart.spec.{ref.tag,url}`). There is no `ocirepository.yaml` and no shared/injected chart source
 - Secrets use `external-secrets` with the `bitwarden-secretsmanager` `ClusterSecretStore`
 - Fail-closed namespaces: see AGENTS.md › "Fail-closed namespaces" for the list and what the namespace `default-deny` already provides (DNS, kube-API egress, vmagent scrape ingress). A per-app `networkpolicy.yaml` is only needed for **app-specific routes** (envoy route ingress, cross-ns services, Postgres/Dragonfly, S3/internet/FQDN egress) and must **not** re-declare the inherited rules. In open namespaces (`network`, `kube-system`, `flux-system`, `longhorn-system`) do **not** scaffold a CNP unless it is complete (a CNP isolates its pods immediately)
 - Postgres and Dragonfly are attached by **labels** on the Flux Kustomization (`components.postgres/enabled: "true"`, `components.dragonfly/enabled: "true"`, see AGENTS.md › "Label-driven components") — never add `components/postgres` or `components/dragonfly` to `spec.components` by hand. A labeled `ks.yaml` must carry `spec.components`, `spec.dependsOn` and `spec.healthCheckExprs` as lists (`[]` allowed)
@@ -63,7 +63,6 @@ containing at minimum:
 
 - `helmrelease.yaml`
 - `kustomization.yaml`
-- `ocirepository.yaml`
 
 Optionally create (only when needed):
 
@@ -82,7 +81,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
     - ./helmrelease.yaml
-    - ./ocirepository.yaml
 ```
 
 Add `./networkpolicy.yaml` (when needed, see above), `./externalsecret.yaml`, and other resource files only when required. Follow the list ordering rules in AGENTS.md ("List ordering rules"): files in the kustomization's own directory come first (section 1, self-sorted), directory references last (section 4, self-sorted).
@@ -97,9 +95,12 @@ kind: HelmRelease
 metadata:
     name: <app>
 spec:
-    chartRef:
+    chart:
         kind: OCIRepository
-        name: <app>
+        spec:
+            ref:
+                tag: 5.1.0
+            url: oci://ghcr.io/bjw-s-labs/helm/app-template
     interval: 1h
     values:
         controllers:
@@ -183,28 +184,9 @@ spec:
 
 Copy each additional building block (Postgres/Dragonfly egress, FQDN pairs, CIDR/internet) from a neighboring app's `networkpolicy.yaml` rather than retyping it from memory, and comment every rule with what it matches.
 
-#### `kubernetes/apps/<namespace>/<app>/app/ocirepository.yaml`
+#### Chart source (`spec.chart` in `helmrelease.yaml`)
 
-For an `app-template` app, point at the shared chart with a per-app source named after the app:
-
-```yaml
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-    name: <app>
-spec:
-    interval: 15m
-    layerSelector:
-        mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
-        operation: copy
-    ref:
-        tag: 5.1.0
-    url: oci://ghcr.io/bjw-s-labs/helm/app-template
-```
-
-Use the `app-template` tag already pinned by neighboring apps (not a guessed newer version). For a non-`app-template` chart, set `url` and `ref.tag` to that chart's OCI source instead. `spec.chartRef.name` in the `HelmRelease` must match this `metadata.name`.
+Use the `app-template` tag already pinned by neighboring apps (not a guessed newer version). For a non-`app-template` chart, set `spec.chart.spec.url` and `spec.chart.spec.ref.tag` to that chart's OCI source instead. Do not set `interval` or `layerSelector` on the template: they default to the HelmRelease interval and the Helm chart layer. Renovate's flux manager updates `ref.tag` (and `ref.digest` when present) in place.
 
 #### `kubernetes/apps/<namespace>/<app>/app/externalsecret.yaml`
 
@@ -285,10 +267,10 @@ Follow the list ordering rules in AGENTS.md ("List ordering rules"): `./namespac
 
 Verify that:
 
-1. `kubernetes/apps/<namespace>/<app>/` contains `ks.yaml` and the `app/` subdir with `helmrelease.yaml`, `kustomization.yaml`, `ocirepository.yaml` (plus `networkpolicy.yaml`/`externalsecret.yaml` when applicable).
+1. `kubernetes/apps/<namespace>/<app>/` contains `ks.yaml` and the `app/` subdir with `helmrelease.yaml` and `kustomization.yaml` (plus `networkpolicy.yaml`/`externalsecret.yaml` when applicable).
 2. The overlay kustomization lists `./<app>/ks.yaml` and the app's kustomization lists every created file.
 3. `ks.yaml` omits `targetNamespace` (stamped by the overlay replacement), sets `postBuild.substitute.APP`, and its `path` points at the right subdir.
-4. The app has its own `ocirepository.yaml` (named after the app), and the HelmRelease's `spec.chartRef.name` matches it.
+4. The HelmRelease carries its chart inline (`spec.chart.kind: OCIRepository` with `spec.ref.tag` and `spec.url`); no `ocirepository.yaml` was created.
 5. In a fail-closed namespace the CNP only adds app-specific routes (no DNS/kube-API/scrape rules); no partial CNP was added in an open namespace.
 6. Render cleanly: `mise run //kubernetes:render-local-ks <ns> <app>` (or `kubectl kustomize <dir>` before the overlay entry is added), and `uv run scripts/kustomization_order_audit.py` + `uv run scripts/cnp_prefix_audit.py` pass.
 7. No plain-text secrets were introduced.
@@ -296,7 +278,6 @@ Verify that:
 
 ## Notes
 
-- Every app gets its own `ocirepository.yaml` (named after the app), including `app-template` apps. There is no shared/injected `app-template` `OCIRepository`.
-- Never put the `OCIRepository` inline in `helmrelease.yaml`; it lives in its own `ocirepository.yaml`.
+- Every HelmRelease declares its chart inline (`spec.chart` with `kind: OCIRepository`), including `app-template` apps. There is no shared/injected `app-template` `OCIRepository` and no `ocirepository.yaml`.
 - Prefer minimal scaffolding that matches existing apps in the same namespace.
 - If the workload is not a good fit for `app-template`, stop and ask the user before continuing.

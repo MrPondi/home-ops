@@ -5,7 +5,10 @@ kind: HelmRelease
 metadata:
   name: cnpg-barman-cloud
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: cnpg-barman-cloud
+    spec:
+      ref:
+        tag: 0.9.0
+      url: oci://ghcr.io/cloudnative-pg/charts/plugin-barman-cloud
   interval: 1h

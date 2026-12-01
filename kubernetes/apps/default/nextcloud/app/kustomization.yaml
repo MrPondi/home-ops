@@ -8,6 +8,5 @@ resources:
   - ./helmrelease.yaml
   - ./httproute.yaml
   - ./networkpolicy.yaml
-  - ./ocirepository.yaml
   - ./pvc.yaml
   - ./securitypolicy.yaml

@@ -7,6 +7,5 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./networkpolicy.yaml
-  - ./ocirepository.yaml
   # - ./pdb.yaml # Not for single node clusters
   - ./pki.yaml

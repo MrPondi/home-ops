@@ -62,9 +62,9 @@ Never hardcode or quote versions from memory — read them from the Renovate-man
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Talos                             | `kubernetes/apps/system-upgrade/tuppr/upgrades/talosupgrade.yaml` (`spec.talos.version`)           |
 | Kubernetes                        | `kubernetes/apps/system-upgrade/tuppr/upgrades/kubernetesupgrade.yaml` (`spec.kubernetes.version`) |
-| Cilium                            | `kubernetes/apps/kube-system/cilium/app/ocirepository.yaml` (`ref.tag`)                            |
-| Flux                              | `kubernetes/apps/flux-system/flux-operator/` (`app/` + `instance/`, `ref.tag`)                     |
-| Any other chart                   | the app's `ocirepository.yaml` (`ref.tag`)                                                         |
+| Cilium                            | `kubernetes/apps/kube-system/cilium/app/helmrelease.yaml` (`spec.chart.spec.ref.tag`)              |
+| Flux                              | `kubernetes/apps/flux-system/flux-operator/` (`app/` + `instance/` `helmrelease.yaml`, `ref.tag`)  |
+| Any other chart                   | the app's `helmrelease.yaml` (`spec.chart.spec.ref.tag`)                                           |
 | CLIs (talosctl, flux, kubectl, …) | `brew info <formula>` (unpinned)                                                                   |
 
 tuppr reconciles the cluster to the `TalosUpgrade`/`KubernetesUpgrade` versions; the `talos/*.yaml.j2` templates carry the same pins for (re)bootstrap and must be kept in sync when they are bumped.
@@ -144,7 +144,7 @@ Prefer MCP read tools for inspection and diagnosis (Flux status, pod logs, PromQ
 ## Conventions
 
 - **Namespace injection** — `metadata.namespace` is never set inline on `HelmRelease`/`Kustomization` resources. The namespace is injected by the overlay kustomization's `namespace:` field (`kubernetes/apps/<ns>/kustomization.yaml`), which also renames the Namespace placeholder (`kubernetes/apps/<ns>/namespace.yaml`, `name: _`). `spec.targetNamespace` on child Kustomizations is stamped at render time by the replacements list (`kubernetes/components/replacements/ks.yaml`, wired via each overlay's top-level `replacements:` field). The replacement **must** stay top-level: replacements carried by a kustomize component run before the Namespace rename and would read the placeholder name. **Never** set `targetNamespace` explicitly in an app `ks.yaml` — do not flag its absence as a violation.
-- **Per-app chart sources** — every app declares its own `OCIRepository` in `<subdir>/ocirepository.yaml`, named after the app; the HelmRelease's `spec.chartRef.name` matches it. There is no shared/injected app-template repo.
+- **Inline chart sources** — every HelmRelease carries its chart as an inline `OCIRepository` template: `spec.chart: {kind: OCIRepository, spec: {ref: {tag: <version>}, url: oci://...}}` (no `interval`/`layerSelector`: they default to the HelmRelease interval and the Helm chart layer). helm-controller generates the `OCIRepository` `<ns>-<name>` from it, so the chart version and the values change in the same file. There are no standalone `ocirepository.yaml` files and no shared/injected app-template repo. `bootstrap/helmfile/templates/release.yaml.gotmpl` reads the chart and version from the same `spec.chart.spec`.
 - **Key ordering** — `.agents/instructions/sorting.instructions.md` is authoritative for YAML key order: alphabetical by default, `apiVersion/kind/metadata/spec` first, ExternalSecret `spec` order (`refreshInterval`, `secretStoreRef`, `target`, `dataFrom`), and app-template HelmRelease ordering (incl. `TZ: Europe/Warsaw` last in every container `env`). Read it before editing manifests.
 - **List ordering rules** — entries in `resources:` lists are grouped into _sections_; each section is sorted within itself (case-insensitive byte order, `./` prefix ignored). Sections appear in this fixed order (enforced by `scripts/kustomization_order_audit.py`):
     1. **Files in the kustomization's own directory** — `./<name>.yaml` (e.g. `namespace.yaml`, `helmrelease.yaml`, `externalsecret.yaml`, `networkpolicy.yaml`).
@@ -347,7 +347,7 @@ Detail that is only needed for the specific task at hand.
 | Databases  | CloudNativePG + barman-cloud, Dragonfly | Per-app Postgres / Redis-compatible stores (label-driven components)                        |
 | Backups    | kopiur                                  | PVC backup/snapshot orchestration (kopia)                                                   |
 | Charts     | app-template (bjw-s)                    | Common Helm chart for most apps                                                             |
-| Sources    | per-app `OCIRepository`                 | Each app declares its own Flux OCI chart source                                             |
+| Sources    | inline `OCIRepository` chart templates  | Each HelmRelease declares its own OCI chart source (`spec.chart`)                           |
 | Upgrades   | tuppr                                   | Talos + Kubernetes upgrade automation                                                       |
 | Validation | flate + yayamlls                        | Local Kustomization/HelmRelease rendering + YAML LSP                                        |
 | Reviews    | konflate (via ToolHive MCP)             | Rendered-diff evidence for PR reviews                                                       |

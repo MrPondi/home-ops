@@ -43,7 +43,7 @@ Whenever asked to sort these files, follow these instructions:
 - Whenever there is an `enabled` field, it should be the first field within its section, unless a more specific rule below dictates otherwise.
 
 - The items within the `spec` section should be sorted as follows:
-    - `chartRef`
+    - `chart` (`kind`, then `spec` with `ref` before `url`)
     - `interval`
     - `values`
 
