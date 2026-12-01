@@ -298,7 +298,7 @@ spec:
                 "uid": "${DS_PROMETHEUS}"
               },
               "editorMode": "code",
-              "expr": "readsb_local_noise{job=\"ultrafeeder\"}",
+              "expr": "readsb_signal_noise{job=\"ultrafeeder\"}",
               "hide": false,
               "legendFormat": "__auto",
               "range": true,
@@ -845,7 +845,7 @@ spec:
                 "uid": "${DS_PROMETHEUS}"
               },
               "editorMode": "builder",
-              "expr": "max(readsb_messages{job=\"ultrafeeder\"})",
+              "expr": "max(readsb_messages_valid{job=\"ultrafeeder\"})",
               "legendFormat": "Messages Received",
               "range": true,
               "refId": "A"
@@ -856,7 +856,7 @@ spec:
                 "uid": "${DS_PROMETHEUS}"
               },
               "editorMode": "builder",
-              "expr": "readsb_local_strong_signals{job=\"ultrafeeder\"}",
+              "expr": "readsb_signal_strong{job=\"ultrafeeder\"}",
               "hide": false,
               "legendFormat": "Messages > 3dbFS",
               "range": true,

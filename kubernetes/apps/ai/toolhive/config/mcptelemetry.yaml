@@ -14,12 +14,12 @@ kind: PodMonitor
 metadata:
   name: mcp-gateway
 spec:
+  podMetricsEndpoints:
+    - interval: 15s
+      path: /metrics
+      port: http
   podTargetLabels:
     - app.kubernetes.io/instance
   selector:
     matchLabels:
       app.kubernetes.io/name: virtualmcpserver
-  podMetricsEndpoints:
-    - port: "8080"
-      path: /metrics
-      interval: 15s

@@ -32,8 +32,25 @@ metadata:
   name: ultrafeeder
 spec:
   endpoints:
-    - port: metrics
-    - port: metrics-extra
+    # Per-aircraft series (labelled by hex/flight/squawk/...): every passing aircraft creates
+    # ~40 new series. Only the tar1090 "aircraft types" panel uses them, so keep one series per
+    # aircraft carrying just hex + type.
+    - metricRelabelings:
+        - action: keep
+          regex: readsb_aircraft_seen
+          sourceLabels:
+            - __name__
+        - action: labelkeep
+          regex: __name__|endpoint|hex|instance|job|namespace|service|t
+      port: metrics
+    # Receiver aggregates: keep only what the tar1090 dashboard queries.
+    - metricRelabelings:
+        - action: keep
+          regex: >-
+            readsb_(aircraft_(adsb_icao|adsc|adsr_icao|mlat|mode_ac|rssi_(average|max|median|min|quart1|quart3)|tisb_icao|total)|cpr_local_ok|cpu_(background|demod|reader)|demod_estimated_ppm|distance_(max|min)|messages_valid|position_count_total|sdr_gain|signal_(noise|strong)|tracks_(all|single_message))
+          sourceLabels:
+            - __name__
+      port: metrics-extra
   jobLabel: ultrafeeder
   namespaceSelector:
     matchNames:
