@@ -2,7 +2,7 @@
 FROM docker.io/library/node:26.13.1-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS devbox
 
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.332
+ARG CLAUDE_CODE_VERSION=2.1.333
 # renovate: datasource=npm depName=@openai/codex
 ARG CODEX_VERSION=0.172.0
 # renovate: datasource=npm depName=@devcontainers/cli
