@@ -36,19 +36,24 @@ spec:
       limits:
         memory: 2Gi
     ui:
-      enabled: true
       auth:
-        # No proxy token: the kopiur-ui CNP admits only envoy-internal to the app port
+        # No proxy token: the kopiur-ui CNP admits only envoy-internal to the app port. Cilium
+        # still lets the node itself and host-network pods (allow-localhost=auto) reach it;
+        # accepted on this single node, and allowedGroups caps what a forged header can claim.
         acknowledgeNoProxySecret: true
+        # Enforced by the console and pinned as resourceNames on its impersonate rule
+        allowedGroups:
+          - authentik Admins
         # authentik forward auth (SecurityPolicy kopiur-ui) sets the identity headers
         emailHeader: X-authentik-email
         groupsHeader: X-authentik-groups
         groupsSeparator: "|"
         userHeader: X-authentik-username
+      enabled: true
       rbac:
         bindings:
-          - role: user
-            groups:
+          - groups:
               - authentik Admins
+            role: user
       serviceMonitor:
         enabled: true
