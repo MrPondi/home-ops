@@ -296,25 +296,17 @@ spec:
             - kubernetes.pod_namespace
             - kubernetes.container_name
             - kubernetes.pod_labels.app.kubernetes.io/name
-        logFormat: json
         remoteWriteSettings:
           maxDiskUsagePerURL: 10GB
-        tmpDataPath: /var/lib/vl-collector
         volumeMounts:
           - name: hubble-flows
             mountPath: /var/run/cilium/hubble
             readOnly: true
-          - name: tmp-data
-            mountPath: /var/lib/vl-collector
         volumes:
           - name: hubble-flows
             hostPath:
               path: /var/run/cilium/hubble
               type: Directory
-          - name: tmp-data
-            hostPath:
-              path: /var/lib/vl-collector
-              type: DirectoryOrCreate
     vlsingle:
       enabled: true
       route:
