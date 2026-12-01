@@ -85,7 +85,7 @@ Labeled consumers (`components.dragonfly/enabled=true`) x6: `pelican` (default, 
 
 ### Label adoption
 
-Consumers use `components.dragonfly/enabled=true` label with `spec.components: []` instead of the literal `../../../../components/dragonfly` entry; the root `flux-system` Kustomization injects the path via a JSON6902 `add` to `/spec/components/-` selected by `components.dragonfly/enabled=true`, and also injects a `dependsOn` entry for `dragonfly-operator` (`database`) and a `healthCheckExprs` entry for `Dragonfly` readiness (`has(status.phase) && status.phase == 'Ready'`). The base component ships no `ExternalSecret`, so the enabled patch does not inject `external-secrets-store`; consumers that ship their own `externalsecret.yaml` keep the manual `external-secrets-store` (`external-secrets`) entry in `spec.dependsOn` alongside any app-specific deps, with an explicit `healthCheckExprs: []` placeholder (the root JSON6902 `append` needs the list to exist) — `litellm` retains its `ClusterSecretStore` health check alongside the injected Dragonfly check. The optional auth sub-component uses `components.dragonfly/authentication=true` (additive — requires `enabled` as well) to inject `../../../../components/dragonfly/authentication` and an `external-secrets-store` (`external-secrets`) `dependsOn` entry FIRST (auth sub-component ships an `ExternalSecret`); auth consumers therefore keep their manual `external-secrets-store` entry and the rendered list intentionally contains it twice (manual + injected, Flux tolerates). Enabled x6: `pelican` (`kubernetes/apps/default/pelican/ks.yaml`, +authentication), `nextcloud` (`kubernetes/apps/default/nextcloud/ks.yaml`), `toolhive-config` (`kubernetes/apps/ai/toolhive/ks.yaml`, +authentication, +cluster-mode non-cluster, `DRAGONFLY_APP_NAME` `virtualmcpserver`), `searxng` (`kubernetes/apps/ai/searxng/ks.yaml`), `litellm` (`kubernetes/apps/ai/litellm/ks.yaml`, keeps its own `ClusterSecretStore` health check alongside the injected Dragonfly check), `open-webui` (`kubernetes/apps/ai/open-webui/ks.yaml`); authentication is additive on `pelican` and `toolhive-config`.
+Consumers use `components.dragonfly/enabled=true` label with `spec.components: []` instead of the literal `../../../../components/dragonfly` entry; the root `flux-system` Kustomization injects the path via a JSON6902 `add` to `/spec/components/-` selected by `components.dragonfly/enabled=true`, and also injects a `dependsOn` entry for `dragonfly-operator` (`database`) and a `healthCheckExprs` entry for `Dragonfly` readiness (`has(status.phase) && status.phase == 'Ready'`), plus `spec.wait: true` (a `healthCheckExprs` entry only applies to health-checked objects). The base component ships no `ExternalSecret`, so the enabled patch does not inject `external-secrets-store`; consumers that ship their own `externalsecret.yaml` keep the manual `external-secrets-store` (`external-secrets`) entry in `spec.dependsOn` alongside any app-specific deps, with an explicit `healthCheckExprs: []` placeholder (the root JSON6902 `append` needs the list to exist). The optional auth sub-component uses `components.dragonfly/authentication=true` (additive — requires `enabled` as well) to inject `../../../../components/dragonfly/authentication` and an `external-secrets-store` (`external-secrets`) `dependsOn` entry FIRST (auth sub-component ships an `ExternalSecret`); auth consumers therefore keep their manual `external-secrets-store` entry and the rendered list intentionally contains it twice (manual + injected, Flux tolerates). Enabled x6: `pelican` (`kubernetes/apps/default/pelican/ks.yaml`, +authentication), `nextcloud` (`kubernetes/apps/default/nextcloud/ks.yaml`), `toolhive-config` (`kubernetes/apps/ai/toolhive/ks.yaml`, +authentication, +cluster-mode non-cluster, `DRAGONFLY_APP_NAME` `virtualmcpserver`), `searxng` (`kubernetes/apps/ai/searxng/ks.yaml`), `litellm` (`kubernetes/apps/ai/litellm/ks.yaml`), `open-webui` (`kubernetes/apps/ai/open-webui/ks.yaml`); authentication is additive on `pelican` and `toolhive-config`.
 
 ### Cluster-mode override — ToolHive Lua auth storage
 
@@ -147,12 +147,12 @@ spec:
 
 ### Health check
 
-Consumers keep an explicit `healthCheckExprs: []` placeholder (or existing entries like `litellm`'s `ClusterSecretStore` check); the root `flux-system` Kustomization (label `components.dragonfly/enabled=true`) injects the `Dragonfly` readiness check via JSON6902.
+Consumers keep an explicit `healthCheckExprs: []` placeholder (or their own existing entries); the root `flux-system` Kustomization (label `components.dragonfly/enabled=true`) injects the `Dragonfly` readiness check via JSON6902.
 
 ```yaml
 # kubernetes/apps/<ns>/<app>/ks.yaml — what you write
 spec:
-    healthCheckExprs: [] # or existing entries e.g. litellm's ClusterSecretStore; root patch appends Dragonfly check
+    healthCheckExprs: [] # or existing entries; root patch appends Dragonfly check
 ```
 
 Effective rendered entry after the root patch:
@@ -163,7 +163,8 @@ spec:
         - apiVersion: dragonflydb.io/v1alpha1
           kind: Dragonfly
           current: has(status.phase) && status.phase == 'Ready'
-          # plus any consumer entries (e.g. litellm's ClusterSecretStore) kept alongside
+          # plus any consumer entries kept alongside
+    wait: true # injected: healthCheckExprs only apply to health-checked objects
 ```
 
 ## Connecting

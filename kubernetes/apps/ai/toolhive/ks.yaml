@@ -22,8 +22,6 @@ metadata:
 spec:
   dependsOn:
     - name: toolhive-operator-crds
-    - name: external-secrets-store
-      namespace: external-secrets
   interval: 1h
   path: ./kubernetes/apps/ai/toolhive/app
   prune: true
