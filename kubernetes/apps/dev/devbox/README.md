@@ -24,6 +24,7 @@ One StatefulSet pod (`devbox-0`) with these containers:
 Volumes:
 
 - **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/dev` in **every** container. It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical in every container, because dockerd resolves bind mounts inside the dind container. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
+- **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and each harness. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. The `tools-seed` init container copies the image's Homebrew onto it on first start, clones the krew plugin index and links `~/.krew` to `KREW_ROOT`. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
 - **`docker-devbox-0`** (100Gi, **not backed up**): `/var/lib/docker`. It holds images, build cache and compose volumes, including the dev MariaDB data.
 
 Network (`dev` is a fail-closed namespace):
