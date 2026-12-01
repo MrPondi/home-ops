@@ -99,7 +99,7 @@ For any change under `kubernetes/`, `talos/`, `terraform/` or CI:
 3. **Render** every touched Kustomization: `mise run //kubernetes:render-local-ks <ns> <ks>`; for non-trivial changes diff against `main` (see "Validate locally").
 4. **Audit**: `uv run scripts/kustomization_order_audit.py` and `uv run scripts/cnp_prefix_audit.py` (when CNPs changed) — both exit 1 on violations. Fix violations you introduced; report pre-existing ones instead of silently fixing unrelated files.
 5. **Commit** with a Conventional Commit message (`type(scope): summary`, `!` for breaking; e.g. `fix(policy): …`, `feat(media): …`, `docs(agents): …`). lefthook runs oxfmt / `mise fmt` / actionlint on commit and restages fixes.
-6. **PR**: `git push -u origin agent/<topic>` → `gh pr create` → konflate `get_pr_summary` (render failures are blockers) → wait for required checks (`Konflate`, `Build Success`, `Kritika / Review`; the `main` ruleset requires no approvals) → `gh pr merge`. Only Renovate PRs need an approval: kritika's (up to medium risk) for automerge, which `renovate-automerge.yaml` checks before merging (see "Renovate automerge"), otherwise the user's. Never use the admin bypass.
+6. **PR**: `git push -u origin agent/<topic>` → `gh pr create` → konflate `get_pr_summary` (render failures are blockers; skip while konflate is disabled, see "PR Evidence") → wait for required checks (`Build Success`, `Kritika / Review`; the `main` ruleset requires no approvals) → `gh pr merge`. Only Renovate PRs need an approval: kritika's (up to medium risk) for automerge, which `renovate-automerge.yaml` checks before merging (see "Renovate automerge"), otherwise the user's. Never use the admin bypass.
 7. **Deploy**: `flux reconcile source git flux-system -n flux-system` (intervals are 1h — never wait). source-watcher regenerates the per-app ExternalArtifacts from the new revision and their Kustomizations reconcile on the change; `flux reconcile kustomization <ks> -n <ns>` forces one. `--with-source` does not work here: it only refreshes Git/OCI/Bucket sources, not an `ExternalArtifact`.
 8. **Verify**: workload healthy; network changes show zero `POLICY_DENIED` in hubble; event-driven paths triggered (see "Verifying policies"); `flux get kustomizations -A` shows no `SUSPENDED True`.
 
@@ -130,7 +130,7 @@ Servers are declared once in `.agents/config.yaml`. Tool names are harness-prefi
 | -------------- | ------------------------------------------------------ |
 | Cluster state  | `flux`, `kubernetes`, `talos`, `longhorn`              |
 | Observability  | `prometheus` (→ vmsingle), `victoria-logs`, `grafana`  |
-| PRs / review   | `konflate`, `github`                                   |
+| PRs / review   | `konflate` (disabled, see PR Evidence), `github`       |
 | Upstream docs  | `context7` (chart/library docs — prefer over guessing) |
 | Infrastructure | `unifi`, `proxmox`, `cloudflare`, `authentik`, `minio` |
 | Apps           | `hass`, `jellyfin`, `servarr`, `qbittorrent`, `seerr`  |
@@ -186,7 +186,7 @@ The root `flux-system` Kustomization ("Label UX registry" in the FluxInstance `k
 | `components.dragonfly/authentication: "true"`    | `components/dragonfly/authentication`; dependsOn `external-secrets-store`                                                                                                                                                                                             |
 | `components.dragonfly/cluster-mode: non-cluster` | `spec.patches` adjusting Dragonfly args (ToolHive Lua scripts)                                                                                                                                                                                                        |
 
-Constraints: JSON6902 appends need the labeled KS to already carry `spec.components`, `spec.dependsOn` and `spec.healthCheckExprs` as lists (`[]` allowed) — a missing list fails the render (caught by the required konflate check). Child `ks.yaml` files never set `spec.patches`: the root's first entry sets it on every child Kustomization (the HelmRelease defaults), and the `cluster-mode` label appends to that list (`/spec/patches/-`). Render with flate to see the injected result.
+Constraints: JSON6902 appends need the labeled KS to already carry `spec.components`, `spec.dependsOn` and `spec.healthCheckExprs` as lists (`[]` allowed) — a missing list fails the render (caught by the CI `flate test` in `Build Success`). Child `ks.yaml` files never set `spec.patches`: the root's first entry sets it on every child Kustomization (the HelmRelease defaults), and the `cluster-mode` label appends to that list (`/spec/patches/-`). Render with flate to see the injected result.
 
 ### Postbuild secrets (`<ns>-postbuild`)
 
@@ -296,7 +296,9 @@ Cilium (kubeProxyReplacement, native routing, `ipv4NativeRoutingCIDR 10.42.0.0/1
 
 ## PR Evidence (konflate)
 
-Konflate renders Helm charts and Kustomizations into their final Kubernetes manifests, so its rendered diff shows the actual cluster impact of a PR — not just the raw git changes. It also runs as a required PR check.
+Konflate renders Helm charts and Kustomizations into their final Kubernetes manifests, so its rendered diff shows the actual cluster impact of a PR — not just the raw git changes. It also runs as a PR check.
+
+> **Temporarily disabled**: konflate's bundled flate can't render `ExternalArtifact` sources yet, so its Kustomization (`flux-system/kustomization.yaml`) and ToolHive MCP server (`ai/toolhive/config/servers/kustomization.yaml`) are commented out and the `Konflate` check is not required. Until it ships flate 0.8.1, use a local `flate diff all --path-orig <main checkout>` or `mise run //kubernetes:render-local-ks` as rendered-diff evidence, then re-enable both entries.
 
 - `get_pr_summary` (pass the PR number): blast radius (added/changed/removed resources), caution lint (data-loss, immutable-field, RBAC, suspend/prune), image changes, render failures. Cheap and high-value — call this first.
 - `get_pr_diff` (pass the PR number): the full rendered manifest diff (PR head vs merge-base). Use it when the raw git diff hides the real change — e.g. a HelmRelease version bump or a one-line `values` change that fans out across many resources.
@@ -370,7 +372,7 @@ GitOps flow: `Git push → GitRepository flux-system → ArtifactGenerator apps 
     3. `kubectl scale deploy/<app> -n <ns> --replicas=0` and wait for the pod to go.
     4. `kubectl annotate pvc <app> -n <ns> kustomize.toolkit.fluxcd.io/prune=disabled` **and** `kubectl patch pv <pv> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'`. The annotation alone is not enough: if flux re-applies the old PVC once more (step 6), the apply strips the annotation and the next reconcile prunes it. `Retain` keeps the volume either way (verified 2026-11, media cutover).
     5. `kubectl kopiur snapshot now -n <ns> --policy <app>` and wait for it to complete.
-    6. Merge, `flux reconcile kustomization flux-system -n flux-system --with-source`, and wait until `kubectl get ks <app> -n <ns> -o jsonpath='{.spec.components}'` lists `kopiur/statefulset`: the child's spec is written by the root `flux-system` Kustomization, and a child reconciled before that still renders the old PVC. Then `flux resume kustomization <app> -n <ns>`.
+    6. Merge, `flux reconcile kustomization flux-system -n flux-system --with-source`, and wait until `kubectl get ks <app> -n <ns> -o jsonpath='{.spec.components}'` lists `kopiur/statefulset` **and** `kubectl get externalartifact <app> -n flux-system -o jsonpath='{.status.artifact.revision}'` shows the merge commit: the child's spec is written by the root `flux-system` Kustomization and its manifests come from the app's ExternalArtifact (regenerated asynchronously by source-watcher), and a child reconciled before both have caught up still renders the old PVC. Then `flux resume kustomization <app> -n <ns>`.
     7. Once the app shows its data and a snapshot from the new claim has succeeded, delete the old PVC and set its PV back to `Delete` (a `Released` PV with `Retain` keeps its Longhorn volume until then).
 
 **CNP: handled by `components/kopiur/base`** — it ships the namespace-wide `kopiur-mover` CNP selecting `app.kubernetes.io/managed-by: kopiur`, so apps never hand-write mover rules. Only snapshot/restore mover jobs carry that label; kopiur's own maintenance/discovery/browse jobs deliberately omit it (kopiur source, `consts.rs`), so the CNP is a no-op in namespaces without movers (including `kopiur-system`). Verified request set (2026-09, live runs + hubble):

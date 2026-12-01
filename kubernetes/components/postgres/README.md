@@ -108,7 +108,7 @@ Real example: `kubernetes/apps/default/pstream/ks.yaml` (`pstream-backend` Kusto
 
 ### Label precondition (per-consumer)
 
-Labels that append via JSON6902 `op: add` with `path: /spec/components/-`, `/spec/dependsOn/-` or `/spec/healthCheckExprs/-` require the labeled `Kustomization` to carry each required field as a list (empty `[]` allowed) — per-consumer scoping (only the adopting KS needs it). `components.postgres/cnpg=init` appends to `spec.components` (no longer to `spec.patches`), which the `enabled` label already requires as a list. Enforced at PR time by the required Konflate check (a missing list fails the rendered build), registry-driven from `kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`).
+Labels that append via JSON6902 `op: add` with `path: /spec/components/-`, `/spec/dependsOn/-` or `/spec/healthCheckExprs/-` require the labeled `Kustomization` to carry each required field as a list (empty `[]` allowed) — per-consumer scoping (only the adopting KS needs it). `components.postgres/cnpg=init` appends to `spec.components` (no longer to `spec.patches`), which the `enabled` label already requires as a list. Enforced at PR time by the CI `flate test` (a missing list fails the rendered build), registry-driven from `kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`).
 
 ### Label adoption
 
