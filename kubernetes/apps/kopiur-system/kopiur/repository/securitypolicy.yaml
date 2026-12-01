@@ -19,7 +19,6 @@ spec:
           namespace: security
           port: 80
       path: /outpost.goauthentik.io/auth/envoy
-      # Identity for the console's header mode; envoy overwrites any client-sent copies
       headersToBackend:
         - set-cookie
         - x-authentik-email

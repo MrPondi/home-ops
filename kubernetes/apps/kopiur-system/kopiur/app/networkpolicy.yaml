@@ -55,7 +55,7 @@ spec:
       app.kubernetes.io/instance: kopiur
       app.kubernetes.io/component: ui
   ingress:
-    # envoy-internal gateway pods (network) — the only peer allowed to set identity headers
+    # envoy-internal gateway pods (network)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: network
