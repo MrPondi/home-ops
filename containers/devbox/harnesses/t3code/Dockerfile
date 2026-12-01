@@ -26,6 +26,9 @@ RUN set -eux; \
     ln -s /opt/t3code/t3 /usr/local/bin/t3; \
     t3 --version
 
+# Managed policy: versions come from Renovate, so in-app updates and update checks are off.
+COPY policy.json /etc/t3code/policy.json
+
 ENV T3CODE_HOME=/home/dev/.t3 \
     T3CODE_HOST=0.0.0.0 \
     T3CODE_NO_BROWSER=1 \
