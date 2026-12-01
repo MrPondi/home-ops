@@ -18,9 +18,11 @@ spec:
           labels:
             severity: critical
 
+        # envoy-internal routes are guarded DNS checks; match on type, not group,
+        # because routes may override the group (e.g. media, observability).
         - alert: GatusEndpointExposed
           expr: |-
-            gatus_results_endpoint_success{group="internal"} == 0
+            gatus_results_endpoint_success{type="DNS"} == 0
           for: 5m
           annotations:
             summary: >-
