@@ -1,7 +1,3 @@
-# API tokens for in-cluster consumers. Each token is written to Bitwarden as
-# `proxmox-token-<name>` (JSON: PROXMOX_TOKEN_ID, PROXMOX_TOKEN_SECRET) for
-# external-secrets to pick up. Tokens never expire, unlike the 2h password
-# tickets a long-running client has to keep renewing.
 locals {
   api_tokens = {
     homepage = "Homepage dashboard widgets"
@@ -15,8 +11,6 @@ resource "proxmox_virtual_environment_user" "svc-homelab" {
   enabled = true
 }
 
-# Read-only. Tokens share the user's privileges (privileges_separation = false),
-# so this is the only ACL to manage.
 resource "proxmox_acl" "svc-homelab" {
   user_id   = proxmox_virtual_environment_user.svc-homelab.user_id
   path      = "/"
@@ -40,8 +34,7 @@ resource "bitwarden-secrets_secret" "proxmox-token" {
   project_id = data.bitwarden-secrets_secret.proxmox.project_id
   note       = "Proxmox API token ${each.value.id} - Managed by Terraform"
   value = jsonencode({
-    PROXMOX_TOKEN_ID = each.value.id
-    # `value` may be the full `<id>=<secret>` string; keep only the secret.
+    PROXMOX_TOKEN_ID     = each.value.id
     PROXMOX_TOKEN_SECRET = regex("[^=]+$", each.value.value)
   })
 }
