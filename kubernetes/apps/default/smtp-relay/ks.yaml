@@ -14,4 +14,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: smtp-relay
-    namespace: flux-system

@@ -13,4 +13,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: victoria-logs
-    namespace: flux-system

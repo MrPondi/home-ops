@@ -20,4 +20,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: cloudflare-tunnel
-    namespace: flux-system

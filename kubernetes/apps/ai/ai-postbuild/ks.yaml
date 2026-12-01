@@ -14,5 +14,4 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: ai-postbuild
-    namespace: flux-system
   wait: true

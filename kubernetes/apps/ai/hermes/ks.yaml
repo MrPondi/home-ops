@@ -30,4 +30,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: hermes
-    namespace: flux-system

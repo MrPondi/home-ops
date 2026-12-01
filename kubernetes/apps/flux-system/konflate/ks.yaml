@@ -14,4 +14,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: konflate
-    namespace: flux-system

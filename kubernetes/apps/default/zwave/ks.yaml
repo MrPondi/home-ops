@@ -18,4 +18,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: zwave
-    namespace: flux-system

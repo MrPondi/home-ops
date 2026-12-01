@@ -31,4 +31,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: open-webui
-    namespace: flux-system

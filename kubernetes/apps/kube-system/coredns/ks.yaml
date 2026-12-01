@@ -11,4 +11,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: coredns
-    namespace: flux-system

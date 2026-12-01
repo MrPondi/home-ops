@@ -27,4 +27,3 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: nextcloud
-    namespace: flux-system
