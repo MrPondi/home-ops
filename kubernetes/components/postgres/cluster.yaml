@@ -16,13 +16,10 @@ spec:
       database: ${POSTGRES_USERNAME:=${APP}}
       owner: ${POSTGRES_USERNAME:=${APP}}
       source: ${APP}-backup
-  enableSuperuserAccess: true
   externalClusters:
     - name: ${APP}-backup
       plugin:
         name: barman-cloud.cloudnative-pg.io
-        enabled: true
-        isWALArchiver: true
         parameters:
           barmanObjectName: ${APP}
           serverName: pg${CNPG_MAJOR:=18}
