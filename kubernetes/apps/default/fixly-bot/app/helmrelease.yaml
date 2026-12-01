@@ -64,9 +64,9 @@ spec:
             env:
               HOME: /tmp
               PYTHONUNBUFFERED: 1
-              TZ: Europe/Warsaw
               UV_CACHE_DIR: /uv-cache
               UV_PROJECT_ENVIRONMENT: /uv-data/bot/venv
+              TZ: Europe/Warsaw
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
