@@ -12,7 +12,7 @@ spec:
           t3code:
             image:
               repository: ghcr.io/mrpondi/devbox-t3code
-              tag: rolling@sha256:6fd867b4b8400a0afc081d3e3839616b51c165fde31552df04dbe965b82257fa
+              tag: rolling@sha256:99e6f9526e517840dd11ba56c54aad9551ce45c126910d734e90184b48b84d41
             env:
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
