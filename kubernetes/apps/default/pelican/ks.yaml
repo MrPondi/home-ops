@@ -24,6 +24,6 @@ spec:
       KOPIUR_CLAIM: data
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: pelican
     namespace: flux-system

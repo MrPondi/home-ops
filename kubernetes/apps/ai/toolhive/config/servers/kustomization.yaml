@@ -12,7 +12,7 @@ resources:
   - ./grafana/
   - ./hass/
   # - ./jellyfin/
-  - ./konflate/
+  # - ./konflate/
   - ./kubernetes/
   - ./longhorn/
   - ./minio/

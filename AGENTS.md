@@ -99,8 +99,8 @@ For any change under `kubernetes/`, `talos/`, `terraform/` or CI:
 3. **Render** every touched Kustomization: `mise run //kubernetes:render-local-ks <ns> <ks>`; for non-trivial changes diff against `main` (see "Validate locally").
 4. **Audit**: `uv run scripts/kustomization_order_audit.py` and `uv run scripts/cnp_prefix_audit.py` (when CNPs changed) — both exit 1 on violations. Fix violations you introduced; report pre-existing ones instead of silently fixing unrelated files.
 5. **Commit** with a Conventional Commit message (`type(scope): summary`, `!` for breaking; e.g. `fix(policy): …`, `feat(media): …`, `docs(agents): …`). lefthook runs oxfmt / `mise fmt` / actionlint on commit and restages fixes.
-6. **PR**: `git push -u origin agent/<topic>` → `gh pr create` → konflate `get_pr_summary` (render failures are blockers) → wait for required checks (`Konflate`, `Build Success`, `Kritika / Review`; the `main` ruleset requires no approvals) → `gh pr merge`. Only Renovate PRs need an approval: kritika's (up to medium risk) for automerge, which `renovate-automerge.yaml` checks before merging (see "Renovate automerge"), otherwise the user's. Never use the admin bypass.
-7. **Deploy**: `flux reconcile kustomization <ks> -n <ns> --with-source` (intervals are 1h — never wait).
+6. **PR**: `git push -u origin agent/<topic>` → `gh pr create` → konflate `get_pr_summary` (render failures are blockers; skip while konflate is disabled, see "PR Evidence") → wait for required checks (`Build Success`, `Kritika / Review`; the `main` ruleset requires no approvals) → `gh pr merge`. Only Renovate PRs need an approval: kritika's (up to medium risk) for automerge, which `renovate-automerge.yaml` checks before merging (see "Renovate automerge"), otherwise the user's. Never use the admin bypass.
+7. **Deploy**: `flux reconcile source git flux-system -n flux-system` (intervals are 1h — never wait). source-watcher regenerates the per-app ExternalArtifacts from the new revision and their Kustomizations reconcile on the change; `flux reconcile kustomization <ks> -n <ns>` forces one. `--with-source` does not work here: it only refreshes Git/OCI/Bucket sources, not an `ExternalArtifact`.
 8. **Verify**: workload healthy; network changes show zero `POLICY_DENIED` in hubble; event-driven paths triggered (see "Verifying policies"); `flux get kustomizations -A` shows no `SUSPENDED True`.
 
 Docs-only changes stop after step 5 (commit, no push). Read-only/analysis tasks change nothing.
@@ -130,7 +130,7 @@ Servers are declared once in `.agents/config.yaml`. Tool names are harness-prefi
 | -------------- | ------------------------------------------------------ |
 | Cluster state  | `flux`, `kubernetes`, `talos`, `longhorn`              |
 | Observability  | `prometheus` (→ vmsingle), `victoria-logs`, `grafana`  |
-| PRs / review   | `konflate`, `github`                                   |
+| PRs / review   | `konflate` (disabled, see PR Evidence), `github`       |
 | Upstream docs  | `context7` (chart/library docs — prefer over guessing) |
 | Infrastructure | `unifi`, `proxmox`, `cloudflare`, `authentik`, `minio` |
 | Apps           | `hass`, `jellyfin`, `servarr`, `qbittorrent`, `seerr`  |
@@ -186,13 +186,13 @@ The root `flux-system` Kustomization ("Label UX registry" in the FluxInstance `k
 | `components.dragonfly/authentication: "true"`    | `components/dragonfly/authentication`; dependsOn `external-secrets-store`                                                                                                                                                                                             |
 | `components.dragonfly/cluster-mode: non-cluster` | `spec.patches` adjusting Dragonfly args (ToolHive Lua scripts)                                                                                                                                                                                                        |
 
-Constraints: JSON6902 appends need the labeled KS to already carry `spec.components`, `spec.dependsOn` and `spec.healthCheckExprs` as lists (`[]` allowed) — a missing list fails the render (caught by the required konflate check). Child `ks.yaml` files never set `spec.patches`: the root's first entry sets it on every child Kustomization (the HelmRelease defaults), and the `cluster-mode` label appends to that list (`/spec/patches/-`). Render with flate to see the injected result.
+Constraints: JSON6902 appends need the labeled KS to already carry `spec.components`, `spec.dependsOn` and `spec.healthCheckExprs` as lists (`[]` allowed) — a missing list fails the render (caught by the CI `flate test` in `Build Success`). Child `ks.yaml` files never set `spec.patches`: the root's first entry sets it on every child Kustomization (the HelmRelease defaults), and the `cluster-mode` label appends to that list (`/spec/patches/-`). Render with flate to see the injected result.
 
 ### Postbuild secrets (`<ns>-postbuild`)
 
 Values that `postBuild` substitution needs from secrets come from a Secret listed in `spec.postBuild.substituteFrom`. The Secret must exist **before** the consumer Kustomization builds, so it can't live in the app's own path:
 
-- **`<ns>-postbuild` (default)** — each namespace that needs it has `kubernetes/apps/<ns>/app-postbuild/` (a Kustomization named `<ns>-postbuild`, e.g. `ai-postbuild`, `media-postbuild`; the name must be namespace-prefixed because flate drops same-named Kustomizations across namespaces; `wait: true`) whose `secrets/` dir holds one `ExternalSecret` per consumer producing `<app>-postbuild-secret` (`ai`: hermes, open-webui, toolhive; `media`: `servarr.yaml` → radarr/sonarr/prowlarr). A consumer adds its ExternalSecret there, lists `- name: <ns>-postbuild` first in `dependsOn`, and sets `substituteFrom: [{kind: Secret, name: <app>-postbuild-secret}]`. A new namespace gets its own `app-postbuild/` dir and overlay entry.
+- **`<ns>-postbuild` (default)** — each namespace that needs it has `kubernetes/apps/<ns>/<ns>-postbuild/` (a Kustomization named `<ns>-postbuild`, e.g. `ai-postbuild`, `media-postbuild`; the name must be namespace-prefixed because flate drops same-named Kustomizations across namespaces; `wait: true`) whose `secrets/` dir holds one `ExternalSecret` per consumer producing `<app>-postbuild-secret` (`ai`: hermes, open-webui, toolhive; `media`: `servarr.yaml` → radarr/sonarr/prowlarr). A consumer adds its ExternalSecret there, lists `- name: <ns>-postbuild` first in `dependsOn`, and sets `substituteFrom: [{kind: Secret, name: <app>-postbuild-secret}]`. A new namespace gets its own `<ns>-postbuild/` dir and overlay entry. The postbuild dir is its own ExternalArtifact, so a commit that adds both a postbuild ExternalSecret and its consumer's `substituteFrom` does not order them by revision: the consumer fails once and recovers on the 2m `retryInterval`.
 - **Bootstrap-seeded** — secrets needed before external-secrets is running come from `bootstrap/kustomize/` (e.g. `cloudflare-tunnel-id-secret` for `network/cloudflare-tunnel`).
 
 ## Adding New Apps
@@ -200,7 +200,8 @@ Values that `postBuild` substitution needs from secrets come from a Secret liste
 Scaffold with the **`add-app` skill** (`.agents/skills/add-app/SKILL.md`) — it is the source of truth for file layout, templates, and the verification checklist. Load it before creating anything under `kubernetes/apps/`. High-level layout:
 
 - `kubernetes/apps/<ns>/kustomization.yaml` — namespace overlay (sets `namespace: <ns>`, lists `./namespace.yaml` + one `./<app>/ks.yaml` per app + namespace-wide components)
-- `kubernetes/apps/<ns>/<app>/ks.yaml` — Kustomization doc(s): `interval: 1h`, `prune: true`, `postBuild.substitute.APP`, usually `dependsOn: [external-secrets-store]` (namespace `external-secrets`); shared infra via `spec.components` or component labels
+- `kubernetes/apps/<ns>/<app>/ks.yaml` — Kustomization doc(s): `interval: 1h`, `prune: true`, `postBuild.substitute.APP`, `sourceRef: {kind: ExternalArtifact, name: <app>, namespace: flux-system}`, usually `dependsOn: [external-secrets-store]` (namespace `external-secrets`); shared infra via `spec.components` or component labels
+- **Per-app artifacts**: the `apps` ArtifactGenerator (`kubernetes/apps/flux-system/artifactgenerator.yaml`, run by source-watcher) publishes one `ExternalArtifact` per `kubernetes/apps/<ns>/<app>/` directory, named after the directory and holding that directory plus `kubernetes/components/`. So app directory names must be **unique across namespaces**, and an app's manifests may only reference files in its own directory or in `kubernetes/components/`. Every Kustomization in the app's `ks.yaml` uses that artifact. If source-watcher is down, point `flux-operator` and `flux-instance` (`flux-system/flux-operator/ks.yaml`) back at the `flux-system` GitRepository to apply a fix from Git.
 - Manifests for each Kustomization live in a subdir next to `ks.yaml`: `app/` is the norm; multi-part apps use `backend/`, `client/`, `config/`, `crds/`, `cluster/` (e.g. `pstream`, `toolhive`, `litellm`)
 
 ## Adding New Resources
@@ -295,7 +296,9 @@ Cilium (kubeProxyReplacement, native routing, `ipv4NativeRoutingCIDR 10.42.0.0/1
 
 ## PR Evidence (konflate)
 
-Konflate renders Helm charts and Kustomizations into their final Kubernetes manifests, so its rendered diff shows the actual cluster impact of a PR — not just the raw git changes. It also runs as a required PR check.
+Konflate renders Helm charts and Kustomizations into their final Kubernetes manifests, so its rendered diff shows the actual cluster impact of a PR — not just the raw git changes. It also runs as a PR check.
+
+> **Temporarily disabled**: konflate's bundled flate can't render `ExternalArtifact` sources yet, so its Kustomization (`flux-system/kustomization.yaml`) and ToolHive MCP server (`ai/toolhive/config/servers/kustomization.yaml`) are commented out and the `Konflate` check is not required. Until it ships flate 0.8.1, use a local `flate diff all --path-orig <main checkout>` or `mise run //kubernetes:render-local-ks` as rendered-diff evidence, then re-enable both entries.
 
 - `get_pr_summary` (pass the PR number): blast radius (added/changed/removed resources), caution lint (data-loss, immutable-field, RBAC, suspend/prune), image changes, render failures. Cheap and high-value — call this first.
 - `get_pr_diff` (pass the PR number): the full rendered manifest diff (PR head vs merge-base). Use it when the raw git diff hides the real change — e.g. a HelmRelease version bump or a one-line `values` change that fans out across many resources.
@@ -306,7 +309,7 @@ PR review criteria (HelmRelease, secrets, image/digest policy, breaking changes,
 ## Python tooling & scripts
 
 - Python scripts run through the **uv project at the repo root** (`pyproject.toml` + `uv.lock` + `.python-version`) — never install packages globally (no `pip install --user` / system pip). Add dependencies with `uv add <pkg>` (updates `pyproject.toml` and `uv.lock`, commit both), sync with `uv sync`, invoke as `uv run scripts/<script>.py`. Each script documents itself in its docstring and `--help`; audits default to `--path kubernetes` and exit 1 on violations.
-- `kustomization_order_audit.py` — `resources:` section ordering, `ks.yaml` key order, `dependsOn` chain order, `components` order (see Conventions).
+- `kustomization_order_audit.py` — `resources:` section ordering, `ks.yaml` key order, `dependsOn` chain order, `components` order (see Conventions), and per-app artifacts (unique app directory names, `sourceRef` = `ExternalArtifact <app dir>`).
 - `cnp_prefix_audit.py` — CNP/CCNP label-selector prefixes against the Selectors rules; also fails on unparseable YAML.
 - `sync_agents.py` — renders per-harness agent adapters from `.agents/` (see "Agent tooling"); `--check` for drift.
 
@@ -349,7 +352,7 @@ Detail that is only needed for the specific task at hand.
 | Validation | flate + yayamlls                        | Local Kustomization/HelmRelease rendering + YAML LSP                                        |
 | Reviews    | konflate (via ToolHive MCP)             | Rendered-diff evidence for PR reviews                                                       |
 
-GitOps flow: `Git push → Flux source sync → Kustomization → HelmRelease → k8s resources`. Flux recursively walks `kubernetes/apps/` from the root Kustomization `flux-system` (`kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`)), which patches HelmRelease defaults onto every child (crds `CreateReplace`, rollback/upgrade remediation with retries) and applies the label-driven components. Each namespace overlay defines a `namespace:` and one Flux `Kustomization` per app (`ks.yaml`).
+GitOps flow: `Git push → GitRepository flux-system → ArtifactGenerator apps (source-watcher) → per-app ExternalArtifact → Kustomization → HelmRelease → k8s resources`. Flux recursively walks `kubernetes/apps/` from the root Kustomization `flux-system` (`kubernetes/apps/flux-system/flux-operator/instance/helmrelease.yaml` (FluxInstance `kustomize.patches`)), which patches HelmRelease defaults onto every child (crds `CreateReplace`, rollback/upgrade remediation with retries) and applies the label-driven components. Each namespace overlay defines a `namespace:` and one Flux `Kustomization` per app (`ks.yaml`).
 
 ## Kopiur backups (snapshot mover jobs)
 
@@ -369,7 +372,7 @@ GitOps flow: `Git push → Flux source sync → Kustomization → HelmRelease �
     3. `kubectl scale deploy/<app> -n <ns> --replicas=0` and wait for the pod to go.
     4. `kubectl annotate pvc <app> -n <ns> kustomize.toolkit.fluxcd.io/prune=disabled` **and** `kubectl patch pv <pv> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'`. The annotation alone is not enough: if flux re-applies the old PVC once more (step 6), the apply strips the annotation and the next reconcile prunes it. `Retain` keeps the volume either way (verified 2026-11, media cutover).
     5. `kubectl kopiur snapshot now -n <ns> --policy <app>` and wait for it to complete.
-    6. Merge, `flux reconcile kustomization flux-system -n flux-system --with-source`, and wait until `kubectl get ks <app> -n <ns> -o jsonpath='{.spec.components}'` lists `kopiur/statefulset`: the child's spec is written by the root `flux-system` Kustomization, and a child reconciled before that still renders the old PVC. Then `flux resume kustomization <app> -n <ns>`.
+    6. Merge, `flux reconcile kustomization flux-system -n flux-system --with-source`, and wait until `kubectl get ks <app> -n <ns> -o jsonpath='{.spec.components}'` lists `kopiur/statefulset` **and** `kubectl get externalartifact <app> -n flux-system -o jsonpath='{.status.artifact.revision}'` shows the merge commit: the child's spec is written by the root `flux-system` Kustomization and its manifests come from the app's ExternalArtifact (regenerated asynchronously by source-watcher), and a child reconciled before both have caught up still renders the old PVC. Then `flux resume kustomization <app> -n <ns>`.
     7. Once the app shows its data and a snapshot from the new claim has succeeded, delete the old PVC and set its PV back to `Delete` (a `Released` PV with `Retain` keeps its Longhorn volume until then).
 
 **CNP: handled by `components/kopiur/base`** — it ships the namespace-wide `kopiur-mover` CNP selecting `app.kubernetes.io/managed-by: kopiur`, so apps never hand-write mover rules. Only snapshot/restore mover jobs carry that label; kopiur's own maintenance/discovery/browse jobs deliberately omit it (kopiur source, `consts.rs`), so the CNP is a no-op in namespaces without movers (including `kopiur-system`). Verified request set (2026-09, live runs + hubble):

@@ -16,6 +16,6 @@ spec:
       KOPIUR_CLAIM: data
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: brrpolice
     namespace: flux-system
