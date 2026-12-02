@@ -26,8 +26,7 @@ spec:
         - notification-controller
         - source-watcher
       sync:
-        url: "ssh://git@github.com/MrPondi/home-ops.git"
-        pullSecret: github-deploy-key
+        url: "https://github.com/MrPondi/home-ops"
         ref: "refs/heads/main"
         path: kubernetes/apps
         interval: 1h

@@ -149,13 +149,12 @@ extends = "node"
 interactive = true
 usage = 'arg "<node>" help="Name of the node"'
 run = '''
+# The EXIT trap also removes the debugger pod after Ctrl-C or an error. It deletes only the
+# node-debugger pods this run created, so another open shell on the same node survives.
+debuggers() { kubectl get pods -n default -o name | grep "^pod/node-debugger-${usage_node}-" || true; }
+before="$(debuggers)"
+trap 'debuggers | grep -vxF -e "" -f <(printf "%s\n" "$before") | xargs -r kubectl delete -n default --ignore-not-found --wait=false || true' EXIT
 kubectl debug "node/$usage_node" -n default -it --image="mirror.gcr.io/ubuntu:latest" --profile sysadmin
-name="$(kubectl get pods -n default --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1].metadata.name}')"
-if [[ "$name" == node-debugger-"$usage_node"* ]]; then
-    kubectl delete pod -n default "$name"
-else
-    echo "Pod name '$name' does not start with 'node-debugger-$usage_node', skipping deletion"
-fi
 '''
 
 [tasks.pg-initial-backup]

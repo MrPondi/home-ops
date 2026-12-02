@@ -316,6 +316,7 @@ PR review criteria (HelmRelease, secrets, image/digest policy, breaking changes,
 ## Documentation
 
 - `README.md` — hardware, DNS split, GitOps overview
+- `bootstrap/README.md` — cluster bootstrap stages, seeded secrets, restore pointers
 - `talos/README.md` — Talos machine config notes
 - `.agents/skills/add-app/SKILL.md` — app scaffolding workflow
 - `.agents/skills/reviewing-pull-requests/` — PR/Renovate review workflow and policy
