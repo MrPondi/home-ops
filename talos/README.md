@@ -27,8 +27,12 @@ talosctl machineconfig patch <(cluster.yaml.j2) \
 ```
 
 Each layer passes through `minijinja-cli` (strict Jinja templating; the schematic ID arrives as a
-`-D` define) and `vals eval` (Bitwarden secret resolution via a local `bw serve`, unlocked on demand
-by the hidden `//:bitwarden` task) before `talosctl` merges them. Later patches strategically merge into
+`-D` define) before `talosctl` merges them. `cluster.yaml.j2` and the role patch read their secrets
+from a Talos secrets bundle (`talosctl gen secrets` format, e.g. `{{ certs.os.crt }}`) passed on
+stdin. The hidden `//talos:secrets` task builds it by resolving `secrets.yaml` (the bundle's shape,
+each leaf a `ref+bw://` reference) with `vals` through a local `bw serve`, unlocked on demand by
+`//:bitwarden`. The bundle is not stored as one item because Bitwarden caps a note at 10,000
+encrypted characters. Later patches strategically merge into
 earlier ones: documents with the same kind/name are deep-merged, new documents are appended.
 
 Two conventions keep the layers honest:
@@ -36,8 +40,8 @@ Two conventions keep the layers honest:
 - **Directory placement is the single source of truth for a node's role.** The role patch is chosen
   by which `nodes/<role>/` directory contains the node file, and `machine.type` is set by the role
   patch, not the node file. A node cannot claim one role by filename and another by content.
-- **Secrets never live in this repo.** All sensitive values are `ref+bw://...` vals references
-  resolved at render time.
+- **Secrets never live in this repo.** `secrets.yaml` holds only references into Bitwarden. Only `render-config` (and `apply-node`) needs it; schematic and image tasks render
+  without Bitwarden.
 
 ## Schematics
 
@@ -65,6 +69,8 @@ mise run //talos:apply-node <node>           # render and apply (talosctl apply-
 mise run //talos:upgrade-node <node>         # upgrade Talos using the node's schematic image
 mise run //talos:upgrade-k8s <version>       # upgrade Kubernetes across the cluster
 mise run //talos:download-image <version>    # fetch a nocloud ISO from the Image Factory
+mise run //talos:validate                    # render every node with a throwaway bundle and validate (CI)
+mise run //bootstrap:gen-secrets             # write a new bundle into those fields (new cluster only)
 ```
 
 Verify a refactor of these templates by diffing rendered output before and after, then confirming

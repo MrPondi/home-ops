@@ -12,6 +12,31 @@ run = [
   { task = ":kubeconfig" },
 ]
 
+[tasks.gen-secrets]
+description = "Replace the Talos secrets in Bitwarden with a new bundle"
+confirm = { message = "Replace the Talos secrets in Bitwarden? They no longer match the running cluster afterwards.", default = "no" }
+run = '''
+mise run //:bitwarden
+refs="$MISE_MONOREPO_ROOT/talos/secrets.yaml"
+secrets="$(talosctl gen secrets -o -)"
+declare -A notes
+while IFS=$'\t' read -r path ref; do
+    id="${ref#ref+bw://}" && id="${id%%/*}"
+    [[ -v "notes[$id]" ]] || notes[$id]="$(curl -fsS "http://localhost:8087/object/item/${id}" | jq -r '.data.notes // ""')"
+    value="$(yq -r ".${path}" <<<"$secrets")"
+    if [[ "$ref" == *"#/"* ]]; then
+        notes[$id]="$(V="$value" yq ".${ref##*#/} = strenv(V)" <<<"${notes[$id]}")"
+    else
+        notes[$id]="$value"
+    fi
+done < <(yq -r '.. | select(tag == "!!str") | [(path | join(".")), .] | @tsv' "$refs")
+for id in "${!notes[@]}"; do
+    curl -fsS "http://localhost:8087/object/item/${id}" | jq -e --arg notes "${notes[$id]}" '.data | .notes = $notes' |
+        curl -fsS -X PUT -H "Content-Type: application/json" -d @- "http://localhost:8087/object/item/${id}" >/dev/null
+done
+mise run //:log info "Replaced the Talos secrets" items "${!notes[*]}"
+'''
+
 [tasks.nodes]
 hide = true
 run = '''
