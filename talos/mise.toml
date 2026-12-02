@@ -133,7 +133,7 @@ done
 hide = true
 run = '''
 mise run //:bitwarden
-vals get "ref+bw://${TALOS_SECRETS_ITEM}/notes"
+vals eval -f secrets.yaml
 '''
 
 [tasks.machine-image]

@@ -11,10 +11,10 @@ Everything after that (every app under `kubernetes/apps/`) is reconciled from Gi
   `TALOSCONFIG`, `.secrets.env`).
 - A `talosconfig` at the repo root whose `endpoints` and `nodes` list the control-plane addresses.
 - The Bitwarden CLI is logged in (`bw login`). Every stage that needs secrets unlocks it through
-  the hidden `//:bitwarden` task (a local `bw serve` on `:8087`): Talos configs read the secrets
-  bundle (`TALOS_SECRETS_ITEM`), the seeded Secrets resolve `ref+bw://` references through `vals`.
+  the hidden `//:bitwarden` task (a local `bw serve` on `:8087`): `vals` resolves the `ref+bw://`
+  references in `talos/secrets.yaml` (the Talos secrets bundle) and in the seeded Secrets.
 - For a brand-new cluster, `mise run //bootstrap:gen-secrets` first writes a fresh Talos secrets
-  bundle to that item. Never run it against a live cluster: its configs would stop matching.
+  bundle into the fields `talos/secrets.yaml` references. Never run it against a live cluster: its configs would stop matching.
 
 ## Run
 
