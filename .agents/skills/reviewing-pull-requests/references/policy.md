@@ -12,7 +12,7 @@ House rules for judging a change here. `AGENTS.md` remains the source for conven
 ## Secret management rules
 
 - **NEVER** commit plain-text secrets, tokens or keys in Git — all secrets go through `external-secrets` with the `bitwarden-secretsmanager` `ClusterSecretStore`; templated values via `substituteFrom` Secrets created from ExternalSecrets.
-- Talos (`talos/*.yaml.j2` + `vals`/bw-serve) and Terraform (`.sops.yaml` + `age.key`) resolve secrets at render time — this is the intended pattern; do not convert them to external-secrets.
+- Talos (`talos/*.yaml.j2` + the secrets bundle from Bitwarden) and Terraform (`.sops.yaml` + `age.key`) resolve secrets at render time — this is the intended pattern; do not convert them to external-secrets.
 
 ## Image & digest policy
 

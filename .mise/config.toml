@@ -7,6 +7,7 @@ FLATE_PATH = "{{config_root}}/kubernetes/apps"
 KUBECONFIG = "{{config_root}}/kubeconfig"
 MINIJINJA_CONFIG_FILE = "{{config_root}}/.minijinja.toml"
 TALOSCONFIG = "{{config_root}}/talosconfig"
+TALOS_SECRETS_ITEM = "PENDING"
 SOPS_AGE_KEY_FILE = "{{config_root}}/age.key"
 HOMEBREW_NO_ENV_HINTS = "1"
 

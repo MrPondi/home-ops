@@ -2,7 +2,7 @@
 version: v1alpha1
 machine:
   ca:
-    crt: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/machine_ca_crt
+    crt: {{ certs.os.crt }}
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
@@ -13,14 +13,14 @@ machine:
     destinations:
       - endpoint: tcp://10.43.0.60:6050/
         format: json_lines
-  token: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/machine_token
+  token: {{ trustdinfo.token }}
 cluster:
   ca:
-    crt: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/cluster_ca_crt
+    crt: {{ certs.k8s.crt }}
   clusterName: main
   controlPlane:
     endpoint: https://k8s.internal:6443
-  token: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/cluster_token
+  token: {{ secrets.bootstraptoken }}
 ---
 apiVersion: v1alpha1
 kind: DHCPv4Config
@@ -58,8 +58,8 @@ endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
 kind: DiscoveryIdentityConfig
-clusterID: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/cluster_id
-clusterSecret: ref+bw://aed953fc-ef3c-4fd2-8bf6-b46600d71db3/notes#/cluster_secret
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
 ---
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig

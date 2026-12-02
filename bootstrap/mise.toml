@@ -12,6 +12,17 @@ run = [
   { task = ":kubeconfig" },
 ]
 
+[tasks.gen-secrets]
+description = "Replace the Talos secrets bundle in Bitwarden with a new one"
+confirm = { message = "Replace the Talos secrets bundle in Bitwarden? It no longer matches the running cluster afterwards.", default = "no" }
+run = '''
+mise run //:bitwarden
+item="http://localhost:8087/object/item/${TALOS_SECRETS_ITEM}"
+curl -fsS "$item" | jq -e --arg notes "$(talosctl gen secrets -o -)" '.data | .notes = $notes' |
+    curl -fsS -X PUT -H "Content-Type: application/json" -d @- "$item" >/dev/null
+mise run //:log info "Replaced the Talos secrets bundle" item "$TALOS_SECRETS_ITEM"
+'''
+
 [tasks.nodes]
 hide = true
 run = '''
