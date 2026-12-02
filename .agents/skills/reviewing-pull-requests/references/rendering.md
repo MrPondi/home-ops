@@ -41,7 +41,6 @@ Kustomization are not, and templates that branch on Kubernetes
 capabilities see flate's bundled version, not the cluster's. Within that,
 take the label values, resource names and ports the search for
 dependents needs from the render rather than from a reading of the template.
-When the whole output is too long, narrow it with `--show-only <template
-path>` or filter the rendered YAML. Where only the head renders, what the
+When the whole output is too long, narrow it with `--only-kinds <Kind>` or filter the rendered YAML. Where only the head renders, what the
 base produced is read upstream, or from the names this repository already
 refers to.
