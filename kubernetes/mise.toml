@@ -151,7 +151,7 @@ usage = 'arg "<node>" help="Name of the node"'
 run = '''
 debuggers() { kubectl get pods -n default -o name | grep "^pod/node-debugger-${usage_node}-" || true; }
 before="$(debuggers)"
-trap 'debuggers | grep -vxF -e "" -f <(printf "%s\n" "$before") | xargs -r kubectl delete -n default --ignore-not-found --wait=false || true' EXIT
+trap 'debuggers | grep -vxF -f <(printf "%s\n" "$before") | xargs -r kubectl delete -n default --ignore-not-found --wait=false || true' EXIT
 kubectl debug "node/$usage_node" -n default -it --image="mirror.gcr.io/ubuntu:latest" --profile sysadmin
 '''
 

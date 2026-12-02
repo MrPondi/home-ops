@@ -50,6 +50,7 @@ Flux pulls this public repository over HTTPS, so it needs no deploy key.
 
 - **App data (kopiur):** `Restore` objects use `onMissingSnapshot: Continue`, so apps restore their
   PVCs from the latest snapshot on first deploy without manual steps. See AGENTS.md "Kopiur backups".
-- **Postgres (CNPG):** `components/postgres` Clusters bootstrap by recovery from the S3 backups by
-  default. See `kubernetes/components/postgres/README.md`.
+- **Postgres (CNPG):** `components/postgres` Clusters recover from their S3 backups. A net-new
+  database with no backup yet needs the temporary `components.postgres/cnpg: init` label. See
+  `kubernetes/components/postgres/README.md`.
 - Check that nothing is stuck: `flux get kustomizations -A` and `flux get helmreleases -A`.
