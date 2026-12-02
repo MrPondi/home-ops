@@ -39,7 +39,7 @@ spec:
           uv-sync:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:61c672b29878b8df9d1716c92952315abadd874b405281bd14ad4ad446246dc1
+              tag: python3.14-trixie@sha256:600ef5d6d7fe96a3570ef1f574cbaed146839aada774a53872b89e4a203e9a3e
             env:
               HOME: /tmp
               UV_CACHE_DIR: /uv-cache
@@ -63,7 +63,7 @@ spec:
           app:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:61c672b29878b8df9d1716c92952315abadd874b405281bd14ad4ad446246dc1
+              tag: python3.14-trixie@sha256:600ef5d6d7fe96a3570ef1f574cbaed146839aada774a53872b89e4a203e9a3e
             env:
               HOME: /tmp
               PYTHONUNBUFFERED: 1
