@@ -27,6 +27,17 @@ curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progre
 mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
 '''
 
+[tasks.gen-talosconfig]
+description = "Write a talosconfig from the Talos secrets bundle"
+confirm = { message = "Overwrite the talosconfig?", default = "no" }
+run = '''
+secrets="$(mise run //talos:secrets)"
+talosctl gen config main https://k8s.internal:6443 --with-secrets /dev/stdin \
+    --output-types talosconfig --output "$TALOSCONFIG" --force <<<"$secrets"
+basename -s .yaml.j2 nodes/controlplane/*.yaml.j2 | grep -v '\.schematic$' | xargs talosctl config endpoint
+basename -s .yaml.j2 nodes/*/*.yaml.j2 | grep -v '\.schematic$' | xargs talosctl config node
+'''
+
 [tasks.get-image]
 description = "Generate Talos machine image link"
 extends = "node"

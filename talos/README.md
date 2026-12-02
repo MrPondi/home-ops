@@ -69,6 +69,7 @@ mise run //talos:apply-node <node>           # render and apply (talosctl apply-
 mise run //talos:upgrade-node <node>         # upgrade Talos using the node's schematic image
 mise run //talos:upgrade-k8s <version>       # upgrade Kubernetes across the cluster
 mise run //talos:download-image <version>    # fetch a nocloud ISO from the Image Factory
+mise run //talos:gen-talosconfig             # rewrite talosconfig from the secrets bundle
 mise run //talos:validate                    # render every node with a throwaway bundle and validate (CI)
 mise run //bootstrap:gen-secrets             # write a new bundle into those fields (new cluster only)
 ```
