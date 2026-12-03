@@ -49,13 +49,6 @@
     },
     // Auto-merge rules with Kritika bypasses
     {
-      description: "Auto-merge terraform straight to main",
-      matchDatasources: ["terraform"],
-      automerge: true,
-      automergeType: "branch",
-      ignoreTests: true,
-    },
-    {
       description: "Auto-merge straight to main",
       matchDatasources: ["custom.grafana-dashboards", "terraform"],
       automerge: true,
