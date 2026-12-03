@@ -26,9 +26,6 @@ spec:
       kind: StatefulSet
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
-    env:
-      - name: TZ
-        value: Europe/Warsaw
     envFrom:
       - secretRef:
           name: recyclarr-secret
