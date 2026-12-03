@@ -23,6 +23,20 @@ spec:
               protocol: TCP
             - port: "2049"
               protocol: UDP
+    # UniFi gateway resolver unifi.internal :53 (lan-dns probe)
+    - toCIDR:
+        - 192.168.1.1/32
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+    # MinIO S3 — qnap.internal :9000 (lan-s3 tcp_connect probe)
+    - toCIDR:
+        - 10.0.25.25/32
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
     # ICMP echo — qnap.internal lan-icmp probe
     - toEntities:
         - world
