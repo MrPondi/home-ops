@@ -26,7 +26,7 @@ spec:
             query_type: A
             validate_answer_rrs:
               fail_if_none_matches_regexp:
-                - internal\.pondi\.dev\.\s+\d+\s+IN\s+A\s+10\.0\.30\.11
+                - internal\.pondi\.dev\.\s+\d+\s+IN\s+A\s+10\.0\.30\.11$
         icmp:
           prober: icmp
           timeout: 5s
