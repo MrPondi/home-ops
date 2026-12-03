@@ -98,6 +98,18 @@
       },
     },
     {
+      // Every bump rebuilds the image, so batch them into one weekly release. kubectl stays out:
+      // it follows the cluster's Kubernetes version via the Kubernetes Group.
+      description: "Devbox Build Inputs Weekly Group",
+      groupName: "devbox build inputs",
+      matchFileNames: ["containers/devbox/**"],
+      matchPackageNames: ["!ghcr.io/siderolabs/kubelet"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      schedule: ["before 6am on Monday"],
+    },
+    {
       description: "Flux Operator Group",
       groupName: "flux-operator",
       matchDatasources: ["docker"],
