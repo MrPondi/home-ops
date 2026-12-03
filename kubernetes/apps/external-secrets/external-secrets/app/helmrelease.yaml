@@ -22,9 +22,3 @@ spec:
       enabled: true
     grafanaDashboard:
       enabled: true
-    certController:
-      serviceMonitor:
-        enabled: true
-    webhook:
-      serviceMonitor:
-        enabled: true
