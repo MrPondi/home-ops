@@ -18,12 +18,11 @@ spec:
     #   enabled: true
     #   bbr: true
     bpf:
-      # datapathMode: netkit
-      masquerade: true
+      datapathMode: veth
       hostLegacyRouting: true
-      # preallocateMaps: true
-      # tproxy: true
-    # bpfClockProbe: true
+      masquerade: true
+      preallocateMaps: true
+    bpfClockProbe: true
     # bgpControlPlane:
     #   enabled: true
     cgroup:
@@ -69,7 +68,6 @@ spec:
           - tcp:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
         serviceMonitor:
           enabled: true
-          trustCRDsExist: true
       relay:
         enabled: true
         rollOutPods: true
@@ -99,7 +97,10 @@ spec:
           enabled: true
       replicas: 1
       rollOutPods: true
+    pmtuDiscovery:
+      enabled: true
     prometheus:
+      enabled: true
       serviceMonitor:
         enabled: true
         trustCRDsExist: true
