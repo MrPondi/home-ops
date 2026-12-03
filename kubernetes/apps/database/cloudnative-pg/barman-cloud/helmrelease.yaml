@@ -12,3 +12,9 @@ spec:
         tag: 0.9.0
       url: oci://ghcr.io/cloudnative-pg/charts/plugin-barman-cloud
   interval: 1h
+  values:
+    resources:
+      limits:
+        memory: 128Mi
+      requests:
+        cpu: 10m
