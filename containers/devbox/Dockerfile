@@ -4,7 +4,7 @@ FROM docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abc
 # renovate: datasource=custom.antigravity-cli depName=antigravity-cli
 ARG ANTIGRAVITY_CLI_VERSION=1.5.22-5241614164164608
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.333
+ARG CLAUDE_CODE_VERSION=2.1.335
 # renovate: datasource=npm depName=@openai/codex
 ARG CODEX_VERSION=0.172.0
 # renovate: datasource=npm depName=@devcontainers/cli
