@@ -35,15 +35,6 @@ spec:
         - ports:
             - port: "3000"
               protocol: TCP
-    # homepage widgets (default)
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: default
-            k8s:app.kubernetes.io/name: homepage
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: TCP
     # toolhive grafana MCP server (ai)
     - fromEndpoints:
         - matchLabels:
