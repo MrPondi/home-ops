@@ -5,9 +5,6 @@ kind: Kustomization
 metadata:
   name: echo
 spec:
-  dependsOn:
-    - name: cloudflare-tunnel
-      namespace: network
   interval: 1h
   path: ./kubernetes/apps/network/echo/app
   prune: true
