@@ -2,7 +2,7 @@
 FROM devbox
 
 # renovate: datasource=npm depName=@getpaseo/cli
-ARG PASEO_VERSION=0.18.2
+ARG PASEO_VERSION=0.19.0
 
 USER root
 
