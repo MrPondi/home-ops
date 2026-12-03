@@ -29,7 +29,7 @@ spec:
               QUI__LOG_LEVEL: INFO
               QUI__METRICS_ENABLED: true
               QUI__METRICS_HOST: 0.0.0.0
-              QUI__METRICS_PORT: &metricsPort 9074
+              QUI__METRICS_PORT: &metricsPort 8080
               QUI__PORT: &port 80
               TZ: Europe/Warsaw
             envFrom:

@@ -14,16 +14,15 @@ spec:
   interval: 1h
   values:
     autoDirectNodeRoutes: true
-    # bandwidthManager:
-    #   enabled: true
-    #   bbr: true
+    bandwidthManager:
+      bbr: true
+      enabled: true
     bpf:
-      # datapathMode: netkit
+      datapathMode: veth
+      hostLegacyRouting: false
       masquerade: true
-      hostLegacyRouting: true
-      # preallocateMaps: true
-      # tproxy: true
-    # bpfClockProbe: true
+      preallocateMaps: true
+    bpfClockProbe: true
     # bgpControlPlane:
     #   enabled: true
     cgroup:
@@ -37,6 +36,7 @@ spec:
       exclusive: false
     dashboards:
       enabled: true
+    enableIPv4BIGTCP: true
     endpointRoutes:
       enabled: true
     envoy:
@@ -69,7 +69,6 @@ spec:
           - tcp:labelsContext=source_namespace,destination_namespace;sourceContext=app|reserved-identity;destinationContext=app|reserved-identity
         serviceMonitor:
           enabled: true
-          trustCRDsExist: true
       relay:
         enabled: true
         rollOutPods: true
@@ -99,7 +98,10 @@ spec:
           enabled: true
       replicas: 1
       rollOutPods: true
+    pmtuDiscovery:
+      enabled: true
     prometheus:
+      enabled: true
       serviceMonitor:
         enabled: true
         trustCRDsExist: true
