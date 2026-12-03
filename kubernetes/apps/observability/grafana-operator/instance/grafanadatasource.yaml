@@ -47,8 +47,6 @@ spec:
   datasource:
     type: victoriametrics-logs-datasource
     name: victorialogs
+    uid: VictoriaLogs
     access: proxy
     url: http://vlsingle-victoria-metrics.observability.svc.cluster.local:9428
-  plugins:
-    - name: victoriametrics-logs-datasource
-      version: 0.31.0

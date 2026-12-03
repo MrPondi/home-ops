@@ -25,7 +25,7 @@ spec:
               tag: 2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
             env:
               NO_AUTOUPDATE: true
-              TUNNEL_METRICS: 0.0.0.0:80
+              TUNNEL_METRICS: 0.0.0.0:8080
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
@@ -39,7 +39,7 @@ spec:
                 spec:
                   httpGet:
                     path: /ready
-                    port: &port 80
+                    port: &port 8080
                   timeoutSeconds: 5
                   failureThreshold: 5
               readiness: *probes

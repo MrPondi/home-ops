@@ -32,7 +32,10 @@ spec:
     news:
       news_feed_enabled: "false"
     plugins:
+      disable_plugins: grafana-exploretraces-app,grafana-lokiexplore-app,grafana-metricsdrilldown-app,grafana-pyroscope-app
       plugin_admin_enabled: "false"
+      # Grafana 12.4+ installs no plugins from the operator's list once every default preinstall is disabled
+      preinstall: victoriametrics-logs-datasource@0.34.0
       preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
@@ -77,10 +80,6 @@ spec:
         gethomepage.dev/description: Metrics visualization dashboard
         gethomepage.dev/weight: "5"
         gethomepage.dev/app: grafana-operator
-        # gethomepage.dev/widget.type: grafana
-        # gethomepage.dev/widget.url: http://grafana-service.observability.svc.cluster.local:3000
-        # gethomepage.dev/widget.username: "{{HOMEPAGE_VAR_GRAFANA_USERNAME}}"
-        # gethomepage.dev/widget.password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
     spec:
       hostnames:
         - grafana.pondi.dev

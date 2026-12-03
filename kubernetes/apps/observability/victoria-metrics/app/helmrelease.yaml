@@ -265,6 +265,8 @@ spec:
     prometheus-node-exporter:
       image:
         distroless: true
+        # The subchart default (v1.12.1) is older than what the node runs.
+        # renovate: datasource=docker depName=quay.io/prometheus/node-exporter
         tag: v1.13.1
     victoria-metrics-operator:
       crds:

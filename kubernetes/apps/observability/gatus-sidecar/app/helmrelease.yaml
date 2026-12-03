@@ -54,8 +54,6 @@ spec:
           path: config.yaml
         # - key: business.yaml
         #   path: business.yaml
-        # - key: buddy.yaml
-        #   path: buddy.yaml
     persistence:
       enabled: true
       storageClass: longhorn
