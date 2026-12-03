@@ -131,6 +131,16 @@
       groupSlug: "mise-tools",
     },
     {
+      // After the Mise Tools Group so it overrides it
+      description: "Flate Group",
+      groupName: "flate",
+      groupSlug: "flate",
+      matchPackageNames: ["home-operations/flate"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       // Unites the factory installer image, the tuppr upgrade version and the etcd-defrag talosctl image
       description: "Talos Group",
       groupName: "talos",
