@@ -131,9 +131,7 @@
       groupSlug: "mise-tools",
     },
     {
-      // Must follow the Mise Tools Group so it wins for the mise pin (groupSlug included, or the
-      // branch stays renovate/mise-tools). Covers .mise/config.toml (mise, github-tags) plus the
-      // .kritika.yaml and ci.yaml FLATE_VERSION pins (custom regex, github-releases).
+      // After the Mise Tools Group so it overrides it
       description: "Flate Group",
       groupName: "flate",
       groupSlug: "flate",
