@@ -3,24 +3,6 @@
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
 metadata:
-  name: lan-dns
-spec:
-  jobName: dns_probe
-  module: dns_internal_a
-  prober:
-    url: blackbox-exporter-lan.observability.svc.cluster.local:9115
-  targets:
-    staticConfig:
-      static:
-        - unifi.internal
-  metricRelabelings:
-    - targetLabel: service
-      replacement: blackbox-exporter-lan
----
-# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
-apiVersion: monitoring.coreos.com/v1
-kind: Probe
-metadata:
   name: lan-icmp
 spec:
   module: icmp

@@ -16,17 +16,6 @@ spec:
     fullnameOverride: *app
     config:
       modules:
-        # A missing or wrong internal gateway record breaks every internal route.
-        dns_internal_a:
-          prober: dns
-          timeout: 5s
-          dns:
-            preferred_ip_protocol: ip4
-            query_name: internal.pondi.dev
-            query_type: A
-            validate_answer_rrs:
-              fail_if_none_matches_regexp:
-                - internal\.pondi\.dev\.\s+\d+\s+IN\s+A\s+10\.0\.30\.11$
         icmp:
           prober: icmp
           timeout: 5s
