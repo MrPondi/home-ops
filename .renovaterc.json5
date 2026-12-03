@@ -131,6 +131,18 @@
       groupSlug: "mise-tools",
     },
     {
+      // Must follow the Mise Tools Group so it wins for the mise pin (groupSlug included, or the
+      // branch stays renovate/mise-tools). Covers .mise/config.toml (mise, github-tags) plus the
+      // .kritika.yaml and ci.yaml FLATE_VERSION pins (custom regex, github-releases).
+      description: "Flate Group",
+      groupName: "flate",
+      groupSlug: "flate",
+      matchPackageNames: ["home-operations/flate"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       // Unites the factory installer image, the tuppr upgrade version and the etcd-defrag talosctl image
       description: "Talos Group",
       groupName: "talos",
