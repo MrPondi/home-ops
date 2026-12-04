@@ -50,7 +50,7 @@
     // Auto-merge rules with Kritika bypasses
     {
       description: "Auto-merge straight to main",
-      matchDatasources: ["custom.grafana-dashboards", "terraform"],
+      matchDatasources: ["custom.grafana-dashboards", "terraform-provider"],
       automerge: true,
       automergeType: "branch",
       ignoreTests: true,
