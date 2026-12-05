@@ -8,7 +8,6 @@ spec:
   components:
     - ../../../../components/auth-proxy
     - ../../../../components/kopiur/statefulset
-    - ../../../../components/zeroscaler
   dependsOn:
     - name: media-postbuild
     - name: external-secrets-store
