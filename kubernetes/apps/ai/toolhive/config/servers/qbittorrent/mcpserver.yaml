@@ -5,7 +5,7 @@ kind: MCPServer
 metadata:
   name: qbittorrent
 spec:
-  image: ghcr.io/nicholaswilde/qbittorrent-mcp-rs:0.3.10@sha256:2ac2976dfdab8afecaf873e2c5fe448fd9091c90db1058c7bbabd48d6f14c595
+  image: ghcr.io/nicholaswilde/qbittorrent-mcp-rs:0.3.11@sha256:4091db7d02c0d2aeaae58f99e9105e882cc747cfe823a906e2d16215bb07eb4b
   transport: stdio
   proxyPort: 8080
   env:
