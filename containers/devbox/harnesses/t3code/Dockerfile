@@ -2,7 +2,7 @@
 FROM devbox
 
 # renovate: datasource=github-releases depName=pingdotgg/t3code
-ARG T3CODE_VERSION=v0.1.13
+ARG T3CODE_VERSION=v0.1.14
 
 USER root
 

@@ -2,9 +2,9 @@
 FROM docker.io/library/node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS devbox
 
 # renovate: datasource=custom.antigravity-cli depName=antigravity-cli
-ARG ANTIGRAVITY_CLI_VERSION=1.5.22-5241614164164608
+ARG ANTIGRAVITY_CLI_VERSION=1.5.25-4542227695927296
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.335
+ARG CLAUDE_CODE_VERSION=2.1.337
 # renovate: datasource=npm depName=@openai/codex
 ARG CODEX_VERSION=0.172.0
 # renovate: datasource=npm depName=@devcontainers/cli
@@ -12,9 +12,9 @@ ARG DEVCONTAINERS_CLI_VERSION=0.91.0
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=github-releases depName=jdx/mise
-ARG MISE_VERSION=v2026.12.0
+ARG MISE_VERSION=v2026.12.4
 # renovate: datasource=github-tags depName=Homebrew/brew
-ARG HOMEBREW_VERSION=7.0.18
+ARG HOMEBREW_VERSION=7.0.19
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
 ARG KUBECTL_VERSION=v1.37.3
 # renovate: datasource=github-releases depName=kubernetes-sigs/krew
