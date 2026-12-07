@@ -398,7 +398,7 @@ spec:
           eula: "true"
         image:
           repository: quay.io/victoriametrics/victoria-metrics
-          tag: v1.157.0-enterprise@sha256:15d810322c8a8667ef4e3e5fc422cf860589904453b1a0690750bbc3ba6118d2
+          tag: v1.158.0-enterprise@sha256:d072639d3cea4dcd5d89c3c841966d8f56df3cf584d846f419dd992a712ddb0a
         resources:
           requests:
             cpu: 150m
