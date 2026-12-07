@@ -33,6 +33,25 @@ spec:
         serviceMonitor:
           enabled: true
       serviceAccountName: crowdsec-agent
+    config:
+      # replaces the chart default, so its auto_registration block is repeated here
+      config.yaml.local: |
+        api:
+          server:
+            auto_registration:
+              enabled: true
+              token: "${REGISTRATION_TOKEN}"
+              allowed_ranges:
+                - "127.0.0.1/32"
+                - "192.168.0.0/16"
+                - "10.0.0.0/8"
+                - "172.16.0.0/12"
+        db_config:
+          flush:
+            agents_autodelete:
+              login_password: 24h
+            bouncers_autodelete:
+              api_key: 7d
     container_runtime: containerd # the default (docker) mounts /var/lib/docker/containers into the agent
     image:
       repository: mirror.gcr.io/crowdsecurity/crowdsec
