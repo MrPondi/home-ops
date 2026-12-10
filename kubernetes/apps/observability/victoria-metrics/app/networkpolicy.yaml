@@ -51,6 +51,9 @@ spec:
     # in-cluster scrape targets and vmsingle remote write (all ports)
     - toEntities:
         - cluster
+    # pod CIDR: stale targets of deleted pods have no identity (world), all ports
+    - toCIDR:
+        - 10.42.0.0/16
     # external node-exporter :9100 and smartctl-exporter :9633
     - toEntities:
         - world
