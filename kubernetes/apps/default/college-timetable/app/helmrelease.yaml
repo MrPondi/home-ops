@@ -46,7 +46,7 @@ spec:
           uv-sync:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:9b9392aada9af1430dbd2891691091eac14dfd01f86aa45ca3ffc65d854b83d2
+              tag: python3.14-trixie@sha256:fd6292afa78223ceeda91130346de3144f32ca98a082724450dd9a3e0a8029e7
             env:
               HOME: /tmp
               UV_CACHE_DIR: /uv-cache
@@ -70,7 +70,7 @@ spec:
           app:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:9b9392aada9af1430dbd2891691091eac14dfd01f86aa45ca3ffc65d854b83d2
+              tag: python3.14-trixie@sha256:fd6292afa78223ceeda91130346de3144f32ca98a082724450dd9a3e0a8029e7
             env:
               HOME: /tmp
               PYTHONUNBUFFERED: 1
@@ -133,7 +133,7 @@ spec:
           uv-sync:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:9b9392aada9af1430dbd2891691091eac14dfd01f86aa45ca3ffc65d854b83d2
+              tag: python3.14-trixie@sha256:fd6292afa78223ceeda91130346de3144f32ca98a082724450dd9a3e0a8029e7
             env:
               HOME: /tmp
               UV_CACHE_DIR: /uv-cache
@@ -157,7 +157,7 @@ spec:
           app:
             image:
               repository: ghcr.io/astral-sh/uv
-              tag: python3.14-trixie@sha256:9b9392aada9af1430dbd2891691091eac14dfd01f86aa45ca3ffc65d854b83d2
+              tag: python3.14-trixie@sha256:fd6292afa78223ceeda91130346de3144f32ca98a082724450dd9a3e0a8029e7
             env:
               HOME: /tmp
               PYTHONUNBUFFERED: 1
