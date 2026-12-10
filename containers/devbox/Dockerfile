@@ -16,7 +16,7 @@ ARG MISE_VERSION=v2026.12.4
 # renovate: datasource=github-tags depName=Homebrew/brew
 ARG HOMEBREW_VERSION=7.0.19
 # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-ARG KUBECTL_VERSION=v1.37.3
+ARG KUBECTL_VERSION=v1.37.4
 # renovate: datasource=github-releases depName=kubernetes-sigs/krew
 ARG KREW_VERSION=v0.5.0
 
