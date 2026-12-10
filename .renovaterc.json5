@@ -185,11 +185,18 @@
       schedule: ["before 6am on Monday"],
     },
     {
-      // cnpg preset maps Database vchord pins to vchord-scratch; we track ghcr.io/home-operations/vchord
+      // cnpg preset maps Database vchord pins to vchord-scratch; we track ghcr.io/pgsty/cnpg/vchord
       description: "Ignore the cnpg preset's vchord-scratch tracking",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/tensorchord/vchord-scratch"],
       enabled: false,
+    },
+    {
+      description: "Database extension versions omit the Postgres major suffix of the pgsty tags",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
+      matchFileNames: ["**/database.yaml"],
+      extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-\\d+$",
     },
     {
       // containers/devbox/harnesses/*/Dockerfile: `devbox` is a bake named context (docker-bake.hcl)
