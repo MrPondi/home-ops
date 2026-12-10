@@ -9,7 +9,6 @@ spec:
   image: ghcr.io/berriai/litellm:1.113.1@sha256:e66ca4822ce39747f4e27137370bc426d49432d5f0097ea23dfc4aafa4980aab
   replicas: 1
   generalSettings:
-    health_check_endpoint: /v1/health
     store_model_in_db: false
     disable_env_credential_login: true
   podAnnotations:
