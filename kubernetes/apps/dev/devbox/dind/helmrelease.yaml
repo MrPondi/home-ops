@@ -68,7 +68,7 @@ spec:
               tag: v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
             args:
               - --entrypoints.web.address=:8880
-              # the pod's own dockerd; routes come from labels on compose containers (README "Web access")
+              # the pod's own dockerd; routes come from labels on compose containers
               - --providers.docker.endpoint=tcp://127.0.0.1:2375
               - --providers.docker.exposedbydefault=false
               - --ping.entrypoint=web
@@ -87,7 +87,6 @@ spec:
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
-              # no readiness gate: an unready proxy would also pull the pod out of the docker Service
               readiness:
                 enabled: false
             resources:
@@ -119,8 +118,6 @@ spec:
         runAsNonRoot: false
         runAsUser: 0
     persistence:
-      # devbox's home claim at the same path, so bind mounts from ~/workspace resolve in dockerd
-      # (RWO is fine: both pods run on the single node)
       home:
         existingClaim: home-devbox-0
         advancedMounts:
@@ -141,7 +138,6 @@ spec:
     service:
       app:
         controller: devbox-dind
-        # DOCKER_HOST=tcp://devbox-dind:2375; with two Services the chart would suffix it with -app
         forceRename: devbox-dind
         ports:
           docker:

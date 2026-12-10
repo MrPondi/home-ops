@@ -19,6 +19,5 @@ spec:
             - port: "2222"
               protocol: TCP
   egress:
-    # everything (cluster, node, LAN, internet)
     - toEntities:
         - all

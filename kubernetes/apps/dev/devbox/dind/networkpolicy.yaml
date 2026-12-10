@@ -24,6 +24,5 @@ spec:
             - port: "8880"
               protocol: TCP
   egress:
-    # everything (cluster, node, LAN, internet), as for the devbox pod its containers came from
     - toEntities:
         - all

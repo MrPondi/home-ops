@@ -28,7 +28,6 @@ spec:
             args:
               - /usr/local/bin/devbox-sshd
             env:
-              # devbox-sshd forwards it into SSH/VS Code sessions via ~/.ssh/environment
               CLAUDE_CODE_OAUTH_TOKEN:
                 valueFrom:
                   secretKeyRef:
@@ -77,7 +76,6 @@ spec:
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
-            # devbox-dind mounts this claim at the same path so compose bind mounts resolve there
             - name: home
               accessMode: ReadWriteOnce
               size: 50Gi
@@ -111,7 +109,6 @@ spec:
             port: 22
             targetPort: *ssh-port
     persistence:
-      # agent temp dirs; devbox-entrypoint points CLAUDE_CODE_TMPDIR and /tmp/opencode here
       scratch:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
