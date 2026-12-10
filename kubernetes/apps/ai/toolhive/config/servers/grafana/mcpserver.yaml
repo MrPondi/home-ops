@@ -26,6 +26,7 @@ spec:
     - 0.0.0.0:8000
     - --allowed-hosts
     - "*"
+    - --disable-dsquery
   serviceAccount: grafana-mcp
   groupRef:
     name: mcp-tools
