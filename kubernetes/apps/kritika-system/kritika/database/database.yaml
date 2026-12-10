@@ -10,7 +10,7 @@ spec:
   extensions:
     - name: vector
     - name: vchord
-      # renovate: datasource=docker depName=ghcr.io/home-operations/vchord
+      # renovate: datasource=docker depName=ghcr.io/pgsty/cnpg/vchord
       version: "1.5.0"
   name: kritika
   owner: kritika
