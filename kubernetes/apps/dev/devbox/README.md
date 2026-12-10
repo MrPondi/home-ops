@@ -115,7 +115,7 @@ To expose a project:
 
 3. `docker compose up -d` to recreate the container with the labels. The proxy picks them up within seconds; `kubectl logs -n dev devbox-dind-0 -c proxy` shows configuration errors.
 
-The proxy trusts `X-Forwarded-*` from the pod network, so apps see `X-Forwarded-Proto: https` from envoy. Websockets pass through. Stopping a stack removes its routes (Traefik answers 404); when VS Code's `shutdownAction` is `stopCompose`, closing the window does that.
+The proxy doesn't trust incoming `X-Forwarded-*` headers (envoy's pod IP isn't stable), so it sets `X-Forwarded-Proto: http` itself. An app that builds absolute URLs from it needs a `headers.customrequestheaders.X-Forwarded-Proto: https` middleware, as in the Frappe example. Every request reaches it over envoy-internal's HTTPS listener anyway. Websockets pass through. Stopping a stack removes its routes (Traefik answers 404); when VS Code's `shutdownAction` is `stopCompose`, closing the window does that.
 
 ## Frappe
 
@@ -148,6 +148,8 @@ A worktree outside `frappe-bench/apps/` isn't installed in the bench. For Frappe
                 traefik.http.services.frappe-socketio.loadbalancer.server.port: "9000"
                 # socket.io namespaces are site names; without this it derives one from the Origin (frappe.pondi.dev)
                 traefik.http.middlewares.frappe-site.headers.customrequestheaders.X-Frappe-Site-Name: development.localhost
+                # Frappe builds absolute URLs from it; the proxy doesn't trust envoy's
+                traefik.http.middlewares.frappe-site.headers.customrequestheaders.X-Forwarded-Proto: https
     ```
 
 2. **Site config**, in the frappe container from `frappe-bench`:

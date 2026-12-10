@@ -68,8 +68,6 @@ spec:
               tag: v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
             args:
               - --entrypoints.web.address=:8880
-              # keep envoy's X-Forwarded-Proto: https (Frappe builds URLs from it); only envoy reaches :8880 besides devbox
-              - --entrypoints.web.forwardedHeaders.trustedIPs=10.42.0.0/16
               # the pod's own dockerd; routes come from labels on compose containers (README "Web access")
               - --providers.docker.endpoint=tcp://127.0.0.1:2375
               - --providers.docker.exposedbydefault=false
