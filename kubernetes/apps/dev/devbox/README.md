@@ -18,6 +18,7 @@ Two Flux Kustomizations in [`ks.yaml`](./ks.yaml), each a StatefulSet with one p
 | `devbox` (`devbox-0`)           | `devbox`  | sshd on `:2222` as `dev` (uid 1000). LoadBalancer `10.0.30.134` / `devbox.pondi.dev:22`. Public keys only.                                                                |
 |                                 | `t3code`  | Harness: `t3 serve` on `:3773`, exposed as `https://t3.pondi.dev` (envoy-internal, device pairing).                                                                       |
 | `devbox-dind` (`devbox-dind-0`) | `app`     | `docker:dind`, **privileged**. Runs the dockerd that devcontainers and compose stacks use, on `tcp://devbox-dind:2375` (`DOCKER_HOST` in the image). Depends on `devbox`. |
+|                                 | `proxy`   | Traefik on `:8880`, routing HTTP from envoy-internal to compose containers by their Docker labels. See [Web access](#web-access).                                         |
 
 dind runs in its own pod, so restarting `devbox` (image bumps, harness changes) no longer stops every running container, and vice versa. Ports published by compose stacks live on the `devbox-dind` pod: reach them as `devbox-dind:<port>`, not `localhost`.
 
@@ -31,7 +32,7 @@ Volumes:
 Network (`dev` is a fail-closed namespace):
 
 - **Ingress (`devbox`):** LAN, VPN and mgmt CIDRs → 2222; envoy-internal → each enabled harness port (3773 for T3 Code, from the harness's own CNP).
-- **Ingress (`devbox-dind`):** only from the `devbox` pod, on all ports (the unauthenticated Docker API on 2375 plus published compose ports).
+- **Ingress (`devbox-dind`):** from the `devbox` pod on all ports (the unauthenticated Docker API on 2375 plus published compose ports), and from envoy-internal on 8880 only (the `proxy` container). The proxy talks to dockerd over the pod's loopback, so nothing new can reach 2375.
 - **Egress:** everything, for both pods. Traffic from the dind containers is SNATed to the `devbox-dind` pod IP, so its policy applies to it.
 
 ## Harnesses
@@ -82,14 +83,39 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
     Don't add an SSH route to the environment in T3 instead: T3 would launch its own server over SSH in the `devbox` container, on the same `~/.t3` state as the running one.
 
 - **VS Code:** use Remote-SSH to `dev@devbox.pondi.dev`, open `~/workspace/<project>`, then run "Dev Containers: Reopen in Container". Forwarded ports (e.g. Frappe :8000) go through the SSH tunnel.
+- **Browser:** a compose stack that opted into the proxy (see [Web access](#web-access)) is at its own hostname on envoy-internal, e.g. `https://frappe.pondi.dev`, from the LAN or the VPN. It doesn't need VS Code or any port forwarding.
 
 ## Multiple projects
 
-Each project is a folder under `~/workspace` with its own compose stack inside the shared dind, the same model as Docker Desktop. Don't publish host ports in compose files; use VS Code port forwarding instead, so projects can't collide.
+Each project is a folder under `~/workspace` with its own compose stack inside the shared dind, the same model as Docker Desktop. Don't publish host ports in compose files; use the proxy ([Web access](#web-access)) or VS Code port forwarding instead, so projects can't collide.
 
 The harness uses a single server. The project is the working directory you add as a project in T3 Code.
 
 Capacity: `dind` is limited to 12Gi, which fits about 3–4 running Frappe stacks. Stop idle ones with `docker compose -p <name> stop`.
+
+## Web access
+
+The `proxy` container in `devbox-dind-0` is Traefik with only its Docker provider enabled. It reads container labels from the pod's own dockerd (`tcp://127.0.0.1:2375`) and proxies to the container's IP on its compose network, which the pod can reach directly because the Docker bridges live in its network namespace. Nothing is published on the dind host, so projects can't collide on ports. Only containers labelled `traefik.enable=true` get a route.
+
+To expose a project:
+
+1. Add its hostname under `route.proxy.hostnames` in [`dind/helmrelease.yaml`](./dind/helmrelease.yaml) (a first-level `*.pondi.dev` name, which the gateway's wildcard certificate covers). external-dns creates the record. The HTTPRoute sends every listed hostname to the proxy, and the proxy picks the container by `Host`.
+2. Label the container in a compose file of the project (see [Frappe](#frappe) for a full example). Router, service and middleware names are global across all projects, so prefix them with the project name:
+
+    ```yaml
+    services:
+        web:
+            labels:
+                traefik.enable: "true"
+                traefik.http.routers.myproj.rule: Host(`myproj.pondi.dev`)
+                traefik.http.services.myproj.loadbalancer.server.port: "3000"
+                # only if the container sits on more than one network:
+                # traefik.docker.network: myproj_default
+    ```
+
+3. `docker compose up -d` to recreate the container with the labels. The proxy picks them up within seconds; `kubectl logs -n dev devbox-dind-0 -c proxy` shows configuration errors.
+
+The proxy doesn't trust incoming `X-Forwarded-*` headers (envoy's pod IP isn't stable), so it sets `X-Forwarded-Proto: http` itself. An app that builds absolute URLs from it needs a `headers.customrequestheaders.X-Forwarded-Proto: https` middleware, as in the Frappe example. Every request reaches it over envoy-internal's HTTPS listener anyway. Websockets pass through. Stopping a stack removes its routes (Traefik answers 404); when VS Code's `shutdownAction` is `stopCompose`, closing the window does that.
 
 ## Frappe
 
@@ -100,6 +126,52 @@ docker compose -f .devcontainer/docker-compose.yml exec -w /workspace/developmen
 ```
 
 A worktree outside `frappe-bench/apps/` isn't installed in the bench. For Frappe, keep one agent per project working in the main checkout.
+
+### Frappe in the browser
+
+`https://frappe.pondi.dev` (the hostname is already in the HTTPRoute) serves the `frappe_docker` devcontainer stack: web on the frappe container's `:8000`, `/socket.io` on `:9000`. This takes three changes in that project, which lives outside this repo:
+
+1. **Labels**: add `.devcontainer/docker-compose.devbox.yml` and list it in `devcontainer.json` (`"dockerComposeFile": ["./docker-compose.yml", "./docker-compose.devbox.yml"]`), so VS Code and plain `docker compose` create the same container:
+
+    ```yaml
+    services:
+        frappe:
+            labels:
+                traefik.enable: "true"
+                traefik.http.routers.frappe.rule: Host(`frappe.pondi.dev`)
+                traefik.http.routers.frappe.service: frappe
+                traefik.http.routers.frappe.middlewares: frappe-site
+                traefik.http.services.frappe.loadbalancer.server.port: "8000"
+                traefik.http.routers.frappe-socketio.rule: Host(`frappe.pondi.dev`) && PathPrefix(`/socket.io`)
+                traefik.http.routers.frappe-socketio.service: frappe-socketio
+                traefik.http.routers.frappe-socketio.middlewares: frappe-site
+                traefik.http.services.frappe-socketio.loadbalancer.server.port: "9000"
+                # socket.io namespaces are site names; without this it derives one from the Origin (frappe.pondi.dev)
+                traefik.http.middlewares.frappe-site.headers.customrequestheaders.X-Frappe-Site-Name: development.localhost
+                # Frappe builds absolute URLs from it; the proxy doesn't trust envoy's
+                traefik.http.middlewares.frappe-site.headers.customrequestheaders.X-Forwarded-Proto: https
+    ```
+
+2. **Site config**, in the frappe container from `frappe-bench`:
+
+    ```sh
+    # The dev server's desk connects socket.io to <origin>:<socketio_port>. 443 keeps it on the proxy.
+    # Only the site config: the socket.io server reads its listen port from common_site_config (stays 9000).
+    bench --site development.localhost set-config -p socketio_port 443
+    # socket.io calls back into Frappe on 127.0.0.1:8000 instead of the browser's Origin (envoy hairpin)
+    bench set-config -g webserver_host 127.0.0.1
+    ```
+
+    With `socketio_port` at 443, realtime (progress bars, list refresh) only works through `frappe.pondi.dev`, not through a VS Code forward of :8000. Pages still load there. Undo with `bench --site development.localhost set-config -p socketio_port 9000`.
+
+3. **Keep it running without VS Code**: set `"shutdownAction": "none"` in `devcontainer.json`, so closing the window no longer stops the stack, and start bench detached, from `~/workspace/frappe_docker` in any devbox or harness shell:
+
+    ```sh
+    docker compose -f .devcontainer/docker-compose.yml -f .devcontainer/docker-compose.devbox.yml up -d
+    docker compose -f .devcontainer/docker-compose.yml -f .devcontainer/docker-compose.devbox.yml exec -d -w /workspace/development/frappe-bench frappe bash -c 'bench start > logs/bench-start.log 2>&1'
+    ```
+
+    Nothing restarts `bench start` when `devbox-dind-0` restarts (the containers stop with it). Run both commands again after that. Don't run a second `bench start` while one is up in a VS Code terminal: the ports are taken.
 
 ## Notes
 
