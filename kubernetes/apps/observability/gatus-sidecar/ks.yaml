@@ -5,7 +5,6 @@ kind: Kustomization
 metadata:
   name: gatus-sidecar
   labels:
-    components.postgres/cnpg: init # TEMPORARY net-new bootstrap — remove after first backup lands (mise run //kubernetes:pg-initial-backup observability gatus-sidecar-pg)
     components.postgres/enabled: "true"
 spec:
   components: []
