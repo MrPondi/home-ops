@@ -28,6 +28,14 @@ spec:
             - port: "3000"
               protocol: TCP
   egress:
+    # Z-Wave device firmware update lookups (HA firmware update entities; wire name carries search suffix)
+    - toFQDNs:
+        - matchName: firmware.zwave-js.io
+        - matchName: firmware.zwave-js.io.default.svc.cluster.local
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     # npm registry for add-on installs (internet; wire name carries search suffix)
     - toFQDNs:
         - matchName: registry.npmjs.org
