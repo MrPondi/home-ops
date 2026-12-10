@@ -9,7 +9,7 @@ spec:
     kind: OCIRepository
     spec:
       ref:
-        tag: 0.99.1
+        tag: 0.100.1
       url: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack
   interval: 1h
   valuesFrom:
@@ -37,7 +37,11 @@ spec:
               matchers: ['severity = "critical"']
         inhibit_rules:
           - equal: ["alertname", "namespace"]
-            source_matchers: ['severity = "critical"']
+            source_matchers: ['severity = "critical"', 'alertname != "NetworkReceiveErrors"']
+            target_matchers: ['severity = "warning"']
+          # NetworkReceiveErrors has a warning and a critical tier per interface
+          - equal: ["alertname", "instance", "device"]
+            source_matchers: ['severity = "critical"', 'alertname = "NetworkReceiveErrors"']
             target_matchers: ['severity = "warning"']
         receivers:
           - name: blackhole
@@ -181,6 +185,38 @@ spec:
                 for: 10m
                 labels:
                   severity: warning
+      network-rules:
+        groups:
+          - name: network
+            rules:
+              - alert: NetworkReceiveErrors
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} reported {{$value | humanize}} receive errors in one hour
+                expr: increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[1h]) > 0
+                keep_firing_for: 6h
+                labels:
+                  severity: warning
+              - alert: NetworkReceiveErrors
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} dropped {{$value | humanizePercentage}} of received packets as errors in the last 15 minutes
+                expr: |-
+                  increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[15m])
+                  /
+                  (
+                    increase_prometheus(node_network_receive_packets_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[15m])
+                    + increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[15m])
+                  ) > 0.0001
+                  and
+                  increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[15m]) > 100
+                labels:
+                  severity: critical
+              - alert: NetworkLinkFlap
+                annotations:
+                  summary: Interface {{$labels.device}} on {{$labels.instance}} lost or regained its link in the last 15 minutes
+                # skip the first hour after boot, when every link comes up
+                expr: increase_prometheus(node_network_carrier_changes_total{job="node-exporter",device=~"en[ops].+|eth[0-9]+"}[15m]) > 0 and on (instance) (time() - node_boot_time_seconds{job="node-exporter"}) > 3600
+                labels:
+                  severity: critical
       oom-rules:
         groups:
           - name: oom
@@ -205,6 +241,8 @@ spec:
     global:
       image:
         registry: quay.io
+      license:
+        acceptEULA: true
     grafana:
       enabled: false
     kubeApiServer:
@@ -336,6 +374,9 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
+        extraArgs:
+          # RFC 3164 syslog timestamps carry no zone
+          syslog.timezone: Europe/Warsaw
         resources:
           requests:
             cpu: 50m
@@ -344,6 +385,22 @@ spec:
             memory: 2Gi
         retentionMaxDiskSpaceUsageBytes: 45GiB
         retentionPeriod: 1y
+        serviceSpec:
+          metadata:
+            name: vlsingle-syslog
+            annotations:
+              lbipam.cilium.io/ips: 10.0.30.125
+          spec:
+            type: LoadBalancer
+            ports:
+              - name: syslog-tcp-0
+                port: 5140
+                protocol: TCP
+                targetPort: 5140
+              - name: syslog-udp-0
+                port: 5140
+                protocol: UDP
+                targetPort: 5140
         storage:
           storageClassName: longhorn
           resources:
@@ -353,6 +410,13 @@ spec:
             apiGroup: kopiur.home-operations.com
             kind: Restore
             name: vlsingle
+        syslogSpec:
+          tcpListeners:
+            - listenPort: 5140
+              streamFields: '["hostname","app_name"]'
+          udpListeners:
+            - listenPort: 5140
+              streamFields: '["hostname","app_name"]'
         useStrictSecurity: true
     vmagent:
       spec:
@@ -395,10 +459,6 @@ spec:
         extraArgs:
           # spec.downsampling requires a license key
           downsampling.period: 30d:5m,180d:1h
-          eula: "true"
-        image:
-          repository: quay.io/victoriametrics/victoria-metrics
-          tag: v1.158.0-enterprise@sha256:d072639d3cea4dcd5d89c3c841966d8f56df3cf584d846f419dd992a712ddb0a
         resources:
           requests:
             cpu: 150m

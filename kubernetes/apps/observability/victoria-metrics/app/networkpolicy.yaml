@@ -136,6 +136,16 @@ spec:
         - ports:
             - port: "9428"
               protocol: TCP
+    # syslog senders on the VLANs and LAN (LoadBalancer 10.0.30.125)
+    - fromCIDR:
+        - 10.0.0.0/8
+        - 192.168.1.0/24
+      toPorts:
+        - ports:
+            - port: "5140"
+              protocol: TCP
+            - port: "5140"
+              protocol: UDP
   egress:
     # vmalert pods: vmui alert proxy
     - toEndpoints:
