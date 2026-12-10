@@ -24,7 +24,7 @@ spec:
           devbox:
             image:
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:09a3e127d31f0b1c1bdbf09bd730e63f572c06b80a47b28f407a4b7029522455
+              tag: rolling@sha256:f810a8daa9563ee6cad5f106c0aff6de39346dcfcb1aa505910f74ba260f13be
             args:
               - /usr/local/bin/devbox-sshd
             env:
@@ -74,38 +74,10 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 8Gi
-          dind:
-            image:
-              repository: docker.io/library/docker
-              tag: 29.10.1-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f
-            args:
-              # leading "dockerd" skips the entrypoint's default tcp://0.0.0.0:2375 listener
-              - dockerd
-              - --host=unix:///run/dind/docker.sock
-              - --group=1000
-              # dockerd chmods its data root to 0711; keep it off the volume root so kubelet's
-              # fsGroup OnRootMismatch check passes and never relabels image layers/volumes
-              - --data-root=/var/lib/docker/data
-              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
-              - --default-address-pool=base=172.16.0.0/12,size=24
-            env:
-              DOCKER_TLS_CERTDIR: ""
-              TZ: Europe/Warsaw
-            securityContext:
-              privileged: true
-              runAsGroup: 0
-              runAsNonRoot: false
-              runAsUser: 0
-            resources:
-              requests:
-                cpu: 500m
-                memory: 2Gi
-              limits:
-                memory: 12Gi
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
-            # same path in every container so compose bind mounts resolve inside dind
+            # devbox-dind mounts this claim at the same path so compose bind mounts resolve there
             - name: home
               accessMode: ReadWriteOnce
               size: 50Gi
@@ -116,13 +88,6 @@ spec:
                 name: "{{ .Release.Name }}"
               globalMounts:
                 - path: /home/dev
-            - name: docker
-              accessMode: ReadWriteOnce
-              size: 100Gi
-              storageClass: longhorn
-              advancedMounts:
-                dind:
-                  - path: /var/lib/docker
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -146,10 +111,6 @@ spec:
             port: 22
             targetPort: *ssh-port
     persistence:
-      dind-sock:
-        type: emptyDir
-        globalMounts:
-          - path: /run/dind
       # agent temp dirs; devbox-entrypoint points CLAUDE_CODE_TMPDIR and /tmp/opencode here
       scratch:
         type: persistentVolumeClaim

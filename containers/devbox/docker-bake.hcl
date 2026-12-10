@@ -29,7 +29,7 @@ function "labels" {
 }
 
 group "default" {
-  targets = ["devbox", "paseo", "t3code"]
+  targets = ["devbox", "t3code"]
 }
 
 target "devbox" {
@@ -37,14 +37,6 @@ target "devbox" {
   labels    = labels("Dev box base: agent CLIs + Docker CLI + mise/Homebrew + sshd")
   platforms = ["linux/amd64"]
   tags      = tags("devbox")
-}
-
-target "paseo" {
-  context   = "harnesses/paseo"
-  contexts  = { devbox = "target:devbox" }
-  labels    = labels("Dev box Paseo harness: devbox base + Paseo daemon")
-  platforms = ["linux/amd64"]
-  tags      = tags("devbox-paseo")
 }
 
 target "t3code" {

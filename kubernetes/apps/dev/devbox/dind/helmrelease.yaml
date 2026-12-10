@@ -1,0 +1,91 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: devbox-dind
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 5.4.0
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+  interval: 1h
+  values:
+    controllers:
+      devbox-dind:
+        type: statefulset
+        pod:
+          terminationGracePeriodSeconds: 60
+        containers:
+          app:
+            image:
+              repository: docker.io/library/docker
+              tag: 29.10.1-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f
+            args:
+              # leading "dockerd" skips the entrypoint's own listener setup
+              - dockerd
+              # plain TCP: only the devbox pod may reach it (networkpolicy.yaml)
+              - --host=tcp://0.0.0.0:2375
+              - --tls=false
+              # dockerd chmods its data root to 0711; keep it off the volume root
+              - --data-root=/var/lib/docker/data
+              # default pools fall back to 192.168.0.0/16 (LAN 192.168.1.0/24 lives there)
+              - --default-address-pool=base=172.16.0.0/12,size=24
+            env:
+              DOCKER_TLS_CERTDIR: ""
+              TZ: Europe/Warsaw
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: &docker
+                    port: &port 2375
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: *docker
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+            securityContext:
+              privileged: true
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 12Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: docker
+              accessMode: ReadWriteOnce
+              size: 100Gi
+              storageClass: longhorn
+              globalMounts:
+                - path: /var/lib/docker
+    defaultPodOptions:
+      securityContext:
+        runAsGroup: 0
+        runAsNonRoot: false
+        runAsUser: 0
+    persistence:
+      # devbox's home claim at the same path, so bind mounts from ~/workspace resolve in dockerd
+      # (RWO is fine: both pods run on the single node)
+      home:
+        existingClaim: home-devbox-0
+        globalMounts:
+          - path: /home/dev
+    service:
+      app:
+        controller: devbox-dind
+        ports:
+          docker:
+            port: *port

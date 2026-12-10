@@ -167,7 +167,7 @@ RUN set -eux; \
 
 ENV AGY_CLI_DISABLE_AUTO_UPDATE=true \
     DISABLE_AUTOUPDATER=1 \
-    DOCKER_HOST=unix:///run/dind/docker.sock \
+    DOCKER_HOST=tcp://devbox-dind:2375 \
     HOMEBREW_NO_ANALYTICS=1 \
     HOMEBREW_NO_ENV_HINTS=1 \
     KREW_ROOT=/home/linuxbrew/krew \

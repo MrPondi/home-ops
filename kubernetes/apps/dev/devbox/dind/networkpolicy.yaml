@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: &name devbox-dind
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: *name
+  ingress:
+    # devbox pod (dev): docker API on 2375 plus ports published by compose stacks
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: devbox
+  egress:
+    # everything (cluster, node, LAN, internet), as for the devbox pod its containers came from
+    - toEntities:
+        - all
