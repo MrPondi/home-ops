@@ -3,10 +3,10 @@ data "bitwarden-secrets_secret" "proxmox" {
 }
 
 locals {
-  proxmox-rac-endpoints = {
-    game0         = authentik_rac_endpoint.game0.id
-    game1         = authentik_rac_endpoint.game1.id
-    pelican-wings = authentik_rac_endpoint.pelican-wings0.id
+  proxmox-rac-devices = {
+    game0         = local.game-devices.game0
+    game1         = local.game-devices.game1
+    pelican-wings = local.pelican-wings-devices.pelican-wings0.uuid
   }
 }
 
@@ -15,22 +15,26 @@ resource "authentik_property_mapping_provider_scope" "proxmox" {
   scope_name = "proxmox"
   expression = <<EOF
 from authentik.core.models import Application
+from authentik.endpoints.models import Device
 from authentik.policies.engine import PolicyEngine
-from authentik.providers.rac.models import Endpoint
+from authentik.providers.rac.models import RACProvider
 
 app = Application.objects.get(slug="proxmox")
 proxmox_groups = {e.name for e in request.user.app_entitlements(app)}
 
-rac_groups = ${jsonencode({ for k, v in local.proxmox-rac-endpoints : v => k })}
-for endpoint in Endpoint.objects.filter(pk__in=rac_groups.keys()).select_related("provider"):
-    app_engine = PolicyEngine(endpoint.provider.application, request.user, request.http_request)
+rac_groups = ${jsonencode({ for k, v in local.proxmox-rac-devices : v => k })}
+for device in Device.objects.filter(device_uuid__in=rac_groups.keys(), access_group__isnull=False):
+    provider = RACProvider.objects.filter(access_group=device.access_group).first()
+    if not provider or not getattr(provider, "application", None):
+        continue
+    app_engine = PolicyEngine(provider.application, request.user, request.http_request)
     app_engine.build()
     if not app_engine.passing:
         continue
-    engine = PolicyEngine(endpoint, request.user, request.http_request)
+    engine = PolicyEngine(device, request.user, request.http_request)
     engine.build()
     if engine.passing:
-        proxmox_groups.add(rac_groups[str(endpoint.pk)])
+        proxmox_groups.add(rac_groups[str(device.device_uuid)])
 
 return {"proxmox_groups": sorted(proxmox_groups)}
 EOF
@@ -103,14 +107,14 @@ resource "authentik_policy_binding" "proxmox-admins-entitlement" {
 }
 
 resource "authentik_group" "proxmox" {
-  for_each = { for k, v in var.proxmox_access : k => v if v.group != null && !contains(keys(local.proxmox-rac-endpoints), k) }
+  for_each = { for k, v in var.proxmox_access : k => v if v.group != null && !contains(keys(local.proxmox-rac-devices), k) }
 
   name    = each.value.group
   parents = [authentik_group.proxmox-users.id]
 }
 
 resource "authentik_application_entitlement" "proxmox" {
-  for_each = { for k, v in var.proxmox_access : k => v if !contains(keys(local.proxmox-rac-endpoints), k) }
+  for_each = { for k, v in var.proxmox_access : k => v if !contains(keys(local.proxmox-rac-devices), k) }
 
   name        = each.key
   application = authentik_application.proxmox.uuid
