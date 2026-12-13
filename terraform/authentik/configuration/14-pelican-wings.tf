@@ -2,7 +2,6 @@ data "bitwarden-secrets_secret" "pelican-wings0" {
   id = "36f92b01-d742-45da-b595-b3fd003a4136"
 }
 
-# authentik 2026.11 turned RAC endpoints into devices (same UUID) and dropped their settings.
 # Devices can't be managed from Terraform yet: access_group is set by hand, and the policy
 # binding targets the device's policy binding model UUID.
 locals {

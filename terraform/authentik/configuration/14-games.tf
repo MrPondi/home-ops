@@ -2,7 +2,6 @@ data "bitwarden-secrets_secret" "game-vnc" {
   id = "7f83df0a-c4bb-4fbd-b453-b50f014e3100"
 }
 
-# authentik 2026.11 turned RAC endpoints into devices (same UUIDs) and dropped their settings.
 # Devices can't be managed from Terraform yet: their access_group is set by hand to the group below.
 locals {
   game-devices = {
