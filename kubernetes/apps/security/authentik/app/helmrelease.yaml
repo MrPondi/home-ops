@@ -61,8 +61,7 @@ spec:
         main:
           enabled: true
           annotations:
-            gatus.home-operations.com/endpoint: |-
-              name: authentik
+            gatus.home-operations.com/enabled: "false"
             gethomepage.dev/enabled: "true"
             gethomepage.dev/name: Authentik
             gethomepage.dev/group: Infrastructure
@@ -91,7 +90,8 @@ spec:
         external:
           enabled: true
           annotations:
-            gatus.home-operations.com/enabled: "false"
+            gatus.home-operations.com/endpoint: |-
+              name: authentik
           filters: *xff
           labels:
             external-dns.home-operations.com/provider: cloudflare
