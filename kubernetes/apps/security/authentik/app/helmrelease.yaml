@@ -74,6 +74,14 @@ spec:
             gethomepage.dev/widget.url: "http://authentik-server.security.svc.cluster.local"
             gethomepage.dev/widget.version: "2"
             gethomepage.dev/widget.key: "{{HOMEPAGE_VAR_AUTHENTIK_TOKEN}}"
+          # authentik reads the leftmost X-Forwarded-For entry; replace the client-supplied chain with
+          # the address envoy detected (clientIPDetection skips trusted pod hops such as cloudflared)
+          filters: &xff
+            - type: RequestHeaderModifier
+              requestHeaderModifier:
+                set:
+                  - name: X-Forwarded-For
+                    value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
           hostnames:
             - "auth.pondi.dev"
           parentRefs:
@@ -84,6 +92,7 @@ spec:
           enabled: true
           annotations:
             gatus.home-operations.com/enabled: "false"
+          filters: *xff
           labels:
             external-dns.home-operations.com/provider: cloudflare
           hostnames:
