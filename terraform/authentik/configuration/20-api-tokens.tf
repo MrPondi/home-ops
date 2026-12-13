@@ -273,3 +273,41 @@ resource "bitwarden-secrets_secret" "toolhive-mcp" {
     AUTHENTIK_MCP_TOKEN = authentik_token.toolhive-mcp.key
   })
 }
+
+# Homepage authentik widget: user count + login/failed-login event volume only
+resource "authentik_user" "homepage" {
+  username = "homepage"
+  name     = "Homepage Widget Service-Account"
+  path     = "goauthentik.io"
+  type     = "service_account"
+  roles    = [authentik_rbac_role.homepage.id]
+}
+
+resource "authentik_rbac_role" "homepage" {
+  name = "Homepage widget"
+}
+
+resource "authentik_rbac_permission_role" "homepage" {
+  for_each = toset(["authentik_core.view_user", "authentik_events.view_event"])
+
+  role       = authentik_rbac_role.homepage.id
+  permission = each.value
+}
+
+resource "authentik_token" "homepage" {
+  identifier   = "homepage"
+  user         = authentik_user.homepage.id
+  description  = "Homepage authentik widget - Managed by Terraform"
+  intent       = "api"
+  expiring     = false
+  retrieve_key = true
+}
+
+resource "bitwarden-secrets_secret" "homepage" {
+  key        = "authentik-homepage"
+  project_id = data.bitwarden-secrets_secret.authentik.project_id
+  note       = "authentik API token for the Homepage widget (user + event read) - Managed by Terraform"
+  value = jsonencode({
+    AUTHENTIK_HOMEPAGE_TOKEN = authentik_token.homepage.key
+  })
+}
