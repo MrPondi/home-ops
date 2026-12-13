@@ -10,6 +10,7 @@ metadata:
     gethomepage.dev/group: Infrastructure
     gethomepage.dev/icon: kopia.svg
     gethomepage.dev/description: Backup and restore service
+    gethomepage.dev/pod-selector: app.kubernetes.io/name=kopiur,app.kubernetes.io/component=ui
     gethomepage.dev/weight: "10"
 spec:
   hostnames:
