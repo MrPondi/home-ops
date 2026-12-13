@@ -79,6 +79,18 @@ spec:
           parentRefs:
             - name: envoy-internal
               namespace: network
+        # Public twin of main: the label keeps it out of UniFi DNS, so LAN and pods still hit envoy-internal
+        external:
+          enabled: true
+          annotations:
+            gatus.home-operations.com/enabled: "false"
+          labels:
+            external-dns.home-operations.com/provider: cloudflare
+          hostnames:
+            - "auth.pondi.dev"
+          parentRefs:
+            - name: envoy-external
+              namespace: network
       containerSecurityContext:
         allowPrivilegeEscalation: false
         readOnlyRootFilesystem: true
