@@ -11,7 +11,7 @@ spec:
       toolhive-name: &name authentik
       app: *name
   egress:
-    # authentik OIDC token/userinfo (security)
+    # authentik server API (security)
     - toEndpoints:
         - matchLabels:
             k8s:app.kubernetes.io/component: server

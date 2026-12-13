@@ -1,8 +1,10 @@
+# require_outpost: auth.pondi.dev is public, and the ip-bypass below trusts a client-settable X-Forwarded-For
 resource "authentik_flow" "duo-ldap-authentication-flow" {
-  name        = "Duo LDAP Authentication Flow"
-  title       = "Duo LDAP Authentication Flow"
-  slug        = "duo-ldap-authentication-flow"
-  designation = "authentication"
+  name           = "Duo LDAP Authentication Flow"
+  title          = "Duo LDAP Authentication Flow"
+  slug           = "duo-ldap-authentication-flow"
+  designation    = "authentication"
+  authentication = "require_outpost"
 }
 
 resource "authentik_stage_password" "ldap-authentication-password" {
