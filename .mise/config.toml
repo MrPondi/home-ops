@@ -14,7 +14,7 @@ HOMEBREW_NO_ENV_HINTS = "1"
 postinstall = "lefthook install"
 
 [tools]
-"aqua:home-operations/flate" = "v0.8.1"
+"aqua:home-operations/flate" = "v0.8.2"
 
 # Shell completion runs this outside the task environment, from the caller's directory.
 [task_templates.node]
