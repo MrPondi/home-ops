@@ -9,7 +9,7 @@ spec:
     kind: OCIRepository
     spec:
       ref:
-        digest: sha256:f6f334bd0a656a4a240e0537e653f47ea4ff4d768233bdf98b73e542737f1bbc
+        digest: sha256:89a5eb63fa013c983d8f3f7d02dda2035361e34272a6dca73aa3cfe8ccaa066f
         tag: 0.0.0-master
       url: oci://ghcr.io/recyclarr/charts-dev/recyclarr
   interval: 1h
