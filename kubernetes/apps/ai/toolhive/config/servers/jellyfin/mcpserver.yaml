@@ -5,7 +5,7 @@ kind: MCPServer
 metadata:
   name: jellyfin
 spec:
-  image: ghcr.io/jaredtrent/jellyfin-mcp:2026.1015.1@sha256:9b9c8ec91c5561d64176a88ce3933489c3903e669f4458e5f5cf3841fb822bb6
+  image: ghcr.io/jaredtrent/jellyfin-mcp:2026.1217.1@sha256:db311aa33d3275d9c6f1f68e2ac73bc1658e36d9a8623cb1dadb838d1356c0e1
   transport: stdio
   proxyPort: 8080
   # Bare "--" ends flag parsing so the image CMD (--http ...) is replaced
