@@ -1,0 +1,113 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: metube
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      ref:
+        tag: 5.4.0
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+  interval: 1h
+  values:
+    controllers:
+      metube:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/alexta69/metube
+              tag: 2026.12.17@sha256:a1e9f7e68fe269eaacd4d6cead981dc2c740f8fe338e1064041a61bd80f65bf8
+            env:
+              # matches the cleanup sidecar's max age, so the list and the disk expire together
+              CLEAR_COMPLETED_AFTER: "7200"
+              DELETE_FILE_ON_TRASHCAN: "true"
+              DOWNLOAD_DIR: /downloads
+              DOWNLOAD_MODE: limited
+              MAX_CONCURRENT_DOWNLOADS: "3"
+              PORT: &port 8081
+              STATE_DIR: /downloads/.metube
+              TEMP_DIR: /downloads/.tmp
+              XDG_CACHE_HOME: /tmp/.cache
+              TZ: Europe/Warsaw
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 256Mi
+              limits:
+                memory: 4Gi
+          cleanup:
+            image:
+              repository: ghcr.io/home-operations/busybox
+              tag: 1.38@sha256:ff88728f0d5fe50a9984f6cc04d7d1185590b628f29ef4e6a3ec8cae7169e0c8
+            command: ["/bin/sh", "-c"]
+            args:
+              - |
+                while true; do
+                  find /downloads -mindepth 1 -type f -mmin +120 \
+                    -not -path '/downloads/.metube/*' -not -path '/downloads/.tmp/*' -delete
+                  find /downloads -mindepth 1 -type d -empty \
+                    -not -path '/downloads/.metube*' -not -path '/downloads/.tmp*' -delete
+                  sleep 600
+                done
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 5m
+                memory: 8Mi
+              limits:
+                memory: 32Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        annotations:
+          gatus.home-operations.com/endpoint: |
+            group: media
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/name: MeTube
+          gethomepage.dev/group: Media & Entertainment
+          gethomepage.dev/icon: metube.svg
+          gethomepage.dev/description: Temporary YouTube downloads (yt-dlp)
+          gethomepage.dev/weight: "90"
+        hostnames:
+          - "{{ .Release.Name }}.pondi.dev"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    persistence:
+      downloads:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        size: 50Gi
+        storageClass: longhorn
+        globalMounts:
+          - path: /downloads
+      tmp:
+        type: emptyDir

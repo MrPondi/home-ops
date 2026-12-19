@@ -19,6 +19,7 @@ resources:
   - ./cleanrr/ks.yaml
   - ./jellyfin/ks.yaml
   - ./media-postbuild/ks.yaml
+  - ./metube/ks.yaml
   - ./prowlarr/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./qui/ks.yaml
