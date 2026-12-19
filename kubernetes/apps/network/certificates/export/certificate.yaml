@@ -15,5 +15,3 @@ spec:
   privateKey:
     algorithm: ECDSA
   secretName: pondi-dev-tls
-  usages:
-    - digital signature
