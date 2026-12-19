@@ -12,8 +12,10 @@ __pycache__/
 *.env
 *.iso
 *.key
+*.pub
 .decrypted~*
 kubeconfig
+mise.local.toml
 talosconfig
 
 .terraform/
