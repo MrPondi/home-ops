@@ -14,3 +14,7 @@ spec:
       version: "1.5.0"
   name: kritika
   owner: kritika
+  permissions:
+    connect:
+      - name: kritika_app
+        type: grant

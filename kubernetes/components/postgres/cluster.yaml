@@ -54,6 +54,7 @@ spec:
       memory: ${POSTGRES_MEMORY:=256}Mi
     limits:
       memory: 1Gi
+  resourcesUpdateStrategy: inPlace
   storage:
     size: ${POSTGRES_STORAGE_SIZE:=5Gi}
     storageClass: miroir-slow-local
