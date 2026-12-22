@@ -6,9 +6,9 @@ ARG ANTIGRAVITY_CLI_VERSION=1.6.1-5833254750781440
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.354
 # renovate: datasource=npm depName=@openai/codex
-ARG CODEX_VERSION=0.175.0
+ARG CODEX_VERSION=0.179.0
 # renovate: datasource=npm depName=@devcontainers/cli
-ARG DEVCONTAINERS_CLI_VERSION=0.92.0
+ARG DEVCONTAINERS_CLI_VERSION=0.93.0
 # renovate: datasource=npm depName=opencode-ai
 ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=github-releases depName=jdx/mise
