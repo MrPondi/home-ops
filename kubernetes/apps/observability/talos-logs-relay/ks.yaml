@@ -9,7 +9,6 @@ spec:
     - name: victoria-metrics
   interval: 1h
   path: ./kubernetes/apps/observability/talos-logs-relay/app
-  # No postBuild: envsubst would replace ${NODE_NAME} in the Fluent Bit config
   prune: true
   sourceRef:
     kind: ExternalArtifact
