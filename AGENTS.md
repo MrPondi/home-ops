@@ -418,6 +418,7 @@ Rules:
 
 - Never add `automergeType: "pr"`/`"branch"`, `platformAutomerge` or `ignoreTests` rules beyond the dashboards/Terraform exception. With Renovate's ruleset bypass they merge without kritika **and** without required checks.
 - Never install renovate-approve: it approves every automerge PR.
+- Re-run a kritika review (errored, e.g. a LiteLLM `free-pool` 429, or stale) by commenting `@branch-hopper review` on the PR (`branch-hopper` is the kritika GitHub App). Never push an empty commit to retrigger it: kritika is not an Actions job, so `gh run rerun` / CI re-run tools cannot restart it either.
 - Silent cases with no merge and no review request: a check stuck pending, or a human push to the Renovate branch (Renovate then never adds the label). Check the Renovate dependency dashboard for these.
 - Workflow-token merges do not fire `push` workflows on `main`; Flux webhooks are unaffected.
 - The ruleset requires 0 approvals, so human and agent PRs are unaffected. `Kritika / Review` is a required check pinned to the kritika app (integration 4044186).
