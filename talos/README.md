@@ -11,7 +11,7 @@ rendered on demand and pushed to nodes with `talosctl`.
 | `cluster.yaml.j2`                       | Documents applied to every node                                           |
 | `controlplane.yaml.j2`                  | Control-plane-only documents, including `machine.type`                    |
 | `workers.yaml.j2`                       | Worker-only documents (does not exist yet; created with the first worker) |
-| `nodes/<role>/<node>.yaml.j2`           | Per-node documents (hostname, addresses, BGP router ID, zone)             |
+| `nodes/<role>/<node>.yaml.j2`           | Per-node documents (addresses, BGP router ID, zone)                       |
 | `nodes/<role>/<node>.schematic.yaml.j2` | Optional per-node schematic override                                      |
 | `schematic.yaml.j2`                     | Shared [Image Factory](https://factory.talos.dev) schematic               |
 | `mise.toml`                             | Tasks (`mise run //talos:...`)                                            |
@@ -26,8 +26,8 @@ talosctl machineconfig patch <(cluster.yaml.j2) \
     -p @<(nodes/<role>/<node>.yaml.j2)
 ```
 
-Each layer passes through `minijinja-cli` (strict Jinja templating; the schematic ID arrives as a
-`-D` define) before `talosctl` merges them. `cluster.yaml.j2` and the role patch read their secrets
+Each layer passes through `minijinja-cli` (strict Jinja templating; the schematic ID and the node name
+arrive as `-D` defines) before `talosctl` merges them. `cluster.yaml.j2` and the role patch read their secrets
 from a Talos secrets bundle (`talosctl gen secrets` format, e.g. `{{ certs.os.crt }}`) passed on
 stdin. The hidden `//talos:secrets` task builds it by resolving `secrets.yaml` (the bundle's shape,
 each leaf a `ref+bw://` reference) with `vals` through a local `bw serve`, unlocked on demand by
@@ -55,11 +55,16 @@ whose hardware diverges from the fleet. No overrides exist today.
 
 ## Gotchas
 
-- `machine.ca` and `cluster.ca` merge as a cert+key **unit**: a patch supplying only `key` blanks
-  `crt`. This is why `controlplane.yaml.j2` repeats the `crt` references alongside the keys.
+- `machine.ca` merges as a cert+key **unit**: a patch supplying only `key` blanks `crt`. This is
+  why `controlplane.yaml.j2` repeats the `crt` reference alongside the key.
+- The secrets bundle stores certificates and keys base64-encoded (the v1alpha1 format), but the
+  1.15 CA and service account documents (`EtcdCAConfig`, `KubeAPIServerCAConfig`,
+  `KubeAggregatorCAConfig`, `KubeServiceAccountConfig`) take PEM. The YAML `!!binary` tag decodes
+  the base64 when `talosctl` parses the patch.
 - Rendering a worker before `workers.yaml.j2` and `nodes/workers/` exist fails loudly. Adding the
-  first worker means creating `workers.yaml.j2` (with `machine: { type: worker }` and a `ca` block
-  carrying `crt` only) plus `nodes/workers/<node>.yaml.j2`.
+  first worker means creating `workers.yaml.j2` (with `machine: { type: worker }` and a
+  `KubeAPIServerCAConfig` that lists the cluster CA certificate under `acceptedCAs`) plus
+  `nodes/workers/<node>.yaml.j2`.
 
 ## Common tasks
 

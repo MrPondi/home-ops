@@ -12,14 +12,15 @@ machine:
     destinations:
       - endpoint: tcp://127.0.0.1:6050/
         format: json_lines
+        extraTags:
+          node: {{ node }}
   token: {{ trustdinfo.token }}
 cluster:
-  ca:
-    crt: {{ certs.k8s.crt }}
-  clusterName: main
-  controlPlane:
-    endpoint: https://k8s.internal:6443
   token: {{ secrets.bootstraptoken }}
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: {{ node }}
 ---
 apiVersion: v1alpha1
 kind: DHCPv4Config
@@ -48,6 +49,7 @@ searchDomains:
 hostDNS:
   enabled: true
   forwardKubeDNSToHost: true # Requires Cilium socketLB features
+  logLevel: info
   resolveMemberNames: true
 ---
 apiVersion: v1alpha1
@@ -105,6 +107,8 @@ apiVersion: v1alpha1
 kind: KmsgLogConfig
 name: talos-logs-relay
 url: tcp://127.0.0.1:6050/
+extraTags:
+  node: {{ node }}
 ---
 apiVersion: v1alpha1
 kind: KernelModuleConfig
@@ -181,6 +185,11 @@ content: |
     device_ownership_from_security_context = true
 ---
 apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: main
+endpoint: https://k8s.internal:6443
+---
+apiVersion: v1alpha1
 kind: KubeNodeConfig
 nodeIP:
   validSubnets:
@@ -213,3 +222,4 @@ serviceSubnets:
 apiVersion: v1alpha1
 kind: KubePrismConfig
 port: 7445
+readinessCheck: true
