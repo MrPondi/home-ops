@@ -85,7 +85,7 @@ spec:
         - ports:
             - port: "4483"
               protocol: TCP
-    # devbox agent harnesses (dev)
+    # devbox pod (dev)
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dev

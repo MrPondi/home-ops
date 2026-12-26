@@ -1,5 +1,11 @@
 tap "hashicorp/tap", trusted: true
 tap "home-operations/tap", trusted: true
+# Tool for interacting with remote images and registries
+brew "crane"
+# Framework for managing multi-language pre-commit hooks
+brew "pre-commit"
+# Extremely fast Python linter, written in Rust
+brew "ruff"
 # Render Jinja2 templates directly from the command-line to stdout
 brew "minijinja-cli"
 # High-performance formatting tool for JavaScript and TypeScript

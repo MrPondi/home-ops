@@ -1,13 +1,8 @@
 # devbox
 
-A headless dev box. A harness sidecar ([T3 Code](https://t3.codes)) runs coding agents (claude, codex, opencode, agy) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
+A headless dev box. [T3 Code](https://t3.codes) runs coding agents (claude, codex) in the cluster, so they keep working while your PC sleeps. VS Code connects over Remote-SSH to inspect or edit what they produced, including devcontainers with "Reopen in Container".
 
-Images, built from [`containers/devbox/`](../../../../containers/devbox/) with `docker buildx bake` (`docker-bake.hcl`) by `.github/workflows/devbox-image.yaml`:
-
-- `ghcr.io/mrpondi/devbox` (`Dockerfile`): the shared base. Agent CLIs (claude, codex, opencode, agy), Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed and sshd.
-- `ghcr.io/mrpondi/devbox-t3code` (`harnesses/t3code/Dockerfile`): `devbox` plus the `t3` server (release tarball, pinned).
-
-A harness starts its agents as child processes in its own container, so every harness Dockerfile starts `FROM devbox`; bake supplies that as a named context pointing at the base target of the same build. A new harness is a `harnesses/<name>/Dockerfile` plus a target in `docker-bake.hcl`.
+One image, `ghcr.io/mrpondi/devbox`, built from [`containers/devbox/`](../../../../containers/devbox/) by `.github/workflows/devbox-image.yaml`: the `t3` server (release tarball, pinned), claude, codex, Docker CLI, gh, mise, kubectl, krew, the Homebrew and krew-index seed, sshd and the libraries T3's browser needs. T3 Code starts its agents as child processes in its own container, so both containers of the pod run this image.
 
 ## Layout
 
@@ -16,36 +11,36 @@ Two Flux Kustomizations in [`ks.yaml`](./ks.yaml), each a StatefulSet with one p
 | Kustomization / pod             | Container | What it does                                                                                                                                                              |
 | ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `devbox` (`devbox-0`)           | `devbox`  | sshd on `:2222` as `dev` (uid 1000). LoadBalancer `10.0.30.134` / `devbox.pondi.dev:22`. Public keys only.                                                                |
-|                                 | `t3code`  | Harness: `t3 serve` on `:3773`, exposed as `https://t3.pondi.dev` (envoy-internal, device pairing).                                                                       |
+|                                 | `t3code`  | `t3 serve` on `:3773`, exposed as `https://t3.pondi.dev` (envoy-internal, device pairing).                                                                                |
 | `devbox-dind` (`devbox-dind-0`) | `app`     | `docker:dind`, **privileged**. Runs the dockerd that devcontainers and compose stacks use, on `tcp://devbox-dind:2375` (`DOCKER_HOST` in the image). Depends on `devbox`. |
 |                                 | `proxy`   | Traefik on `:8880`, routing HTTP from envoy-internal to compose containers by their Docker labels. See [Web access](#web-access).                                         |
 
-dind runs in its own pod, so restarting `devbox` (image bumps, harness changes) no longer stops every running container, and vice versa. Ports published by compose stacks live on the `devbox-dind` pod: reach them as `devbox-dind:<port>`, not `localhost`.
+dind runs in its own pod, so restarting `devbox` (image bumps) no longer stops every running container, and vice versa. Ports published by compose stacks live on the `devbox-dind` pod: reach them as `devbox-dind:<port>`, not `localhost`.
 
 Volumes:
 
 - **`home-devbox-0`** (50Gi, kopiur hourly backups): mounted at `/home/dev` in **every** container, `devbox-dind-0` included (`existingClaim`; RWO works because both pods run on the single node). It holds the agent credentials, the ssh host key and `~/workspace`. The path has to be identical everywhere, because dockerd resolves bind mounts inside the dind pod. A devcontainer's `..:/workspace` only works if `~/workspace/...` exists at the same path there.
-- **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and each harness. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. Every container built from the devbox image runs `devbox-tools-seed` from its entrypoint (`devbox-entrypoint`, under a lock on the volume): on first start it copies the Homebrew prefix and the krew plugin index staged in the image onto the volume, and links `~/.krew` to `KREW_ROOT`. Nothing already on the volume is overwritten, so a `brew update` or `kubectl krew update` sticks. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
-- **`devbox-scratch`** (10Gi, **not backed up**): `/scratch` in `devbox` and each harness. It holds the agents' temp dirs, which would otherwise live on the `/tmp` emptyDir and vanish with the pod: when `/scratch` is mounted, `devbox-entrypoint` exports `CLAUDE_CODE_TMPDIR=/scratch` (Claude Code then keeps its scratchpads and task output in `/scratch/claude-1000`, a `0700` directory it creates itself) and links `/tmp/opencode` to `/scratch/opencode` (opencode only follows `os.tmpdir()`). `/etc/profile.d/devbox-tools.sh` exports the same variable for SSH sessions, whose environment sshd clears. Nothing prunes it, so clear old session folders when it fills up.
+- **`devbox-tools`** (10Gi, **not backed up**): `/home/linuxbrew` in `devbox` and `t3code`. It holds the Homebrew prefix, `MISE_DATA_DIR` and `KREW_ROOT`. Both containers run `devbox-tools-seed` from their entrypoint (`devbox-entrypoint`, under a lock on the volume): on first start it copies the Homebrew prefix and the krew plugin index staged in the image onto the volume, and links `~/.krew` to `KREW_ROOT`. Nothing already on the volume is overwritten, so a `brew update` or `kubectl krew update` sticks. `brew` drops `KREW_ROOT` from the environment of the commands it runs, so `brew bundle`'s `krew` entries only find the plugins through `~/.krew`.
+- **`devbox-scratch`** (10Gi, **not backed up**): `/scratch` in `devbox` and `t3code`. It holds the agents' temp dirs, which would otherwise live on the `/tmp` emptyDir and vanish with the pod: when `/scratch` is mounted, `devbox-entrypoint` exports `CLAUDE_CODE_TMPDIR=/scratch` (Claude Code then keeps its scratchpads and task output in `/scratch/claude-1000`, a `0700` directory it creates itself). `/etc/profile.d/devbox-tools.sh` exports the same variable for SSH sessions, whose environment sshd clears. Nothing prunes it, so clear old session folders when it fills up.
 - **`docker-devbox-dind-0`** (100Gi, **not backed up**): `/var/lib/docker` in `devbox-dind-0`. It holds images, build cache and compose volumes, including the dev MariaDB data.
 
 Network (`dev` is a fail-closed namespace):
 
-- **Ingress (`devbox`):** LAN, VPN and mgmt CIDRs → 2222; envoy-internal → each enabled harness port (3773 for T3 Code, from the harness's own CNP).
+- **Ingress (`devbox`):** LAN, VPN and mgmt CIDRs → 2222; envoy-internal → 3773 (T3 Code).
 - **Ingress (`devbox-dind`):** from the `devbox` pod on all ports (the unauthenticated Docker API on 2375 plus published compose ports), and from envoy-internal on 8880 only (the `proxy` container). The proxy talks to dockerd over the pod's loopback, so nothing new can reach 2375.
 - **Egress:** everything, for both pods. Traffic from the dind containers is SNATed to the `devbox-dind` pod IP, so its policy applies to it.
 
-## Harnesses
+## T3's browser
 
-Each harness is a kustomize component in [`app/harnesses/`](./app/harnesses/): a patch that adds its container (and its `devbox-tools` and `devbox-scratch` mounts) to the HelmRelease, its Service and HTTPRoute, and an additive CNP for its port. [`app/kustomization.yaml`](./app/kustomization.yaml) lists the enabled ones under `components` (currently only `t3code`). A new harness is a component directory there plus an entry in that list.
+Preview tabs and HTML renders run in a headless Chrome in the `t3code` container. T3 downloads it to `~/.t3/tools` on first use; the image ships the libraries and fonts it links against (`t3 browser setup` needs root, which the container doesn't have).
 
-Turning a harness on or off is an in-place upgrade of the `devbox` HelmRelease: the pod restarts with the new set of containers, and the PVCs and kopiur backups stay as they are. Agents running at that moment are killed; Docker containers keep running in `devbox-dind`. Each harness keeps its own state on the home PVC (`~/.t3` for T3 Code).
+Chrome's own sandbox needs unprivileged user namespaces, which the kubelet's default seccomp profile blocks, so `t3code` runs with `seccompProfile: Unconfined`. That keeps web pages sandboxed, unlike `T3CODE_SERVER_BROWSER_SANDBOX=0`. It adds little exposure: the container still runs as uid 1000 without capabilities, and anything in it can already reach the privileged dockerd.
 
 ## Secrets
 
 Bitwarden item `devbox` → Secret `devbox-secret`:
 
-- `CLAUDE_CODE_OAUTH_TOKEN`: the Claude Code subscription token from `claude setup-token`. Every harness container gets it as an env var, so every agent a harness starts inherits it. sshd clears the container env for sessions, so the devbox container's startup script writes the token to `~/.ssh/environment`, and `PermitUserEnvironment` lets only that name through. SSH and VS Code terminals get it that way. No `claude /login` is needed.
+- `CLAUDE_CODE_OAUTH_TOKEN`: the Claude Code subscription token from `claude setup-token`. The `t3code` container gets it as an env var, so every agent it starts inherits it. sshd clears the container env for sessions, so the devbox container's startup script writes the token to `~/.ssh/environment`, and `PermitUserEnvironment` lets only that name through. SSH and VS Code terminals get it that way. No `claude /login` is needed.
 - `SSH_AUTHORIZED_KEYS`: one public key per line. `~/.ssh/authorized_keys` is rewritten from it every time the devbox container starts, so keys added by hand don't survive a restart.
 
 ## First run
@@ -54,7 +49,6 @@ Bitwarden item `devbox` → Secret `devbox-secret`:
 ssh dev@devbox.pondi.dev
 claude            # already authenticated via CLAUDE_CODE_OAUTH_TOKEN; first run only does onboarding
 codex login       # optional, stored in ~/.codex
-agy               # optional: Antigravity CLI, signs in with Google on first run, stored in ~/.gemini
 gh auth login && gh auth setup-git
 git config --global user.name "…" && git config --global user.email "…"
 mkdir -p ~/workspace
@@ -89,7 +83,7 @@ Every login is stored on the home PVC, so it survives restarts and gets backed u
 
 Each project is a folder under `~/workspace` with its own compose stack inside the shared dind, the same model as Docker Desktop. Don't publish host ports in compose files; use the proxy ([Web access](#web-access)) or VS Code port forwarding instead, so projects can't collide.
 
-The harness uses a single server. The project is the working directory you add as a project in T3 Code.
+T3 Code runs a single server. The project is the working directory you add as a project in T3 Code.
 
 Capacity: `dind` is limited to 12Gi, which fits about 3–4 running Frappe stacks. Stop idle ones with `docker compose -p <name> stop`.
 
@@ -119,7 +113,7 @@ The proxy doesn't trust incoming `X-Forwarded-*` headers (envoy's pod IP isn't s
 
 ## Frappe
 
-Agents run in their harness container (e.g. `t3code`), not inside the devcontainer. They edit the same files, but they reach bench through the compose stack. Put this in each project's `AGENTS.md`/`CLAUDE.md`:
+Agents run in the `t3code` container, not inside the devcontainer. They edit the same files, but they reach bench through the compose stack. Put this in each project's `AGENTS.md`/`CLAUDE.md`:
 
 ```sh
 docker compose -f .devcontainer/docker-compose.yml exec -w /workspace/development/frappe-bench frappe bench --site <site> run-tests --app <app>
@@ -164,7 +158,7 @@ A worktree outside `frappe-bench/apps/` isn't installed in the bench. For Frappe
 
     With `socketio_port` at 443, realtime (progress bars, list refresh) only works through `frappe.pondi.dev`, not through a VS Code forward of :8000. Pages still load there. Undo with `bench --site development.localhost set-config -p socketio_port 9000`.
 
-3. **Keep it running without VS Code**: set `"shutdownAction": "none"` in `devcontainer.json`, so closing the window no longer stops the stack, and start bench detached, from `~/workspace/frappe_docker` in any devbox or harness shell:
+3. **Keep it running without VS Code**: set `"shutdownAction": "none"` in `devcontainer.json`, so closing the window no longer stops the stack, and start bench detached, from `~/workspace/frappe_docker` in any devbox shell:
 
     ```sh
     docker compose -f .devcontainer/docker-compose.yml -f .devcontainer/docker-compose.devbox.yml up -d
@@ -179,12 +173,12 @@ A worktree outside `frappe-bench/apps/` isn't installed in the bench. For Frappe
 - **Docker networks:** they come from `172.16.0.0/12` in /24 blocks. Docker's default pools fall back to `192.168.0.0/16`, which would swallow the LAN.
 - **Backups:** `~/.kopiaignore` is created on the first start of the devbox container. It excludes caches, `node_modules`, venvs and `.vscode-server` from the hourly snapshots; edit it as you like.
 - **Alerts:** `dev` is fail-closed. An agent or devcontainer trying to reach a LAN or cluster address produces `POLICY_DENIED` drops, and `CiliumPolicyEgressDrops` pages at critical severity. That's expected; add an allow rule if the access is wanted.
-- **Image updates:** the HelmRelease pins `ghcr.io/mrpondi/devbox:rolling@sha256:…` and each harness component pins its own `devbox-<harness>:rolling@sha256:…`. Builds on `main` move `:rolling` and Renovate opens the digest PRs. A manual run of the workflow on a branch (`gh workflow run devbox-image.yaml --ref <branch>`) pushes only `:sha-<commit>` tags, so a PR that changes the images can pin the digests from its own build without moving `:rolling` ahead of the merge.
+- **Image updates:** the HelmRelease pins `ghcr.io/mrpondi/devbox:rolling@sha256:…` once, for both containers. Builds on `main` move `:rolling` and Renovate opens the digest PR. A manual run of the workflow on a branch (`gh workflow run devbox-image.yaml --ref <branch>`) pushes only `:sha-<commit>` tags, so a PR that changes the image can pin the digest from its own build without moving `:rolling` ahead of the merge.
 
 ## Operations
 
-- **Shell into a container:** `kubectl exec -it -n dev devbox-0 -c devbox -- bash` (or `-c t3code` for the harness). Harness CLIs exist only in their own container: run `t3 …` commands there, not over SSH. dockerd: `kubectl exec -it -n dev devbox-dind-0 -- sh`.
-- **Check Docker:** `docker info` from the `devbox` or a harness container.
+- **Shell into a container:** `kubectl exec -it -n dev devbox-0 -c devbox -- bash` (or `-c t3code`). Run `t3 …` commands in `t3code`, not over SSH. dockerd: `kubectl exec -it -n dev devbox-dind-0 -- sh`.
+- **Check Docker:** `docker info` from either container.
 - **Snapshot now:** `kubectl kopiur snapshot now -n dev --policy devbox`.
 - **Free up space in the docker volume:** `docker system prune -a` (or `docker builder prune`).
 - **Security:** `devbox-dind` is privileged and its API on 2375 is unauthenticated (only the `devbox` pod may reach it), so anything that escapes it has root on k8s-0. Only run agents and code you'd run on your own PC.

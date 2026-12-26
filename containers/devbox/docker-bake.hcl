@@ -29,20 +29,12 @@ function "labels" {
 }
 
 group "default" {
-  targets = ["devbox", "t3code"]
+  targets = ["devbox"]
 }
 
 target "devbox" {
   context   = "."
-  labels    = labels("Dev box base: agent CLIs + Docker CLI + mise/Homebrew + sshd")
+  labels    = labels("Dev box: T3 Code + agent CLIs + Docker CLI + mise/Homebrew + sshd")
   platforms = ["linux/amd64"]
   tags      = tags("devbox")
-}
-
-target "t3code" {
-  context   = "harnesses/t3code"
-  contexts  = { devbox = "target:devbox" }
-  labels    = labels("Dev box T3 Code harness: devbox base + t3 server")
-  platforms = ["linux/amd64"]
-  tags      = tags("devbox-t3code")
 }

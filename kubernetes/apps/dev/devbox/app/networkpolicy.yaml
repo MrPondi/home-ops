@@ -18,6 +18,16 @@ spec:
         - ports:
             - port: "2222"
               protocol: TCP
+    # HTTPRoute t3.pondi.dev (envoy-internal)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "3773"
+              protocol: TCP
   egress:
     - toEntities:
         - all
