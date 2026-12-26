@@ -1,16 +1,12 @@
 # syntax=docker/dockerfile:1
-FROM docker.io/library/node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS devbox
+FROM docker.io/library/node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 
-# renovate: datasource=custom.antigravity-cli depName=antigravity-cli
-ARG ANTIGRAVITY_CLI_VERSION=1.6.1-5833254750781440
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG CLAUDE_CODE_VERSION=2.1.354
 # renovate: datasource=npm depName=@openai/codex
 ARG CODEX_VERSION=0.179.0
 # renovate: datasource=npm depName=@devcontainers/cli
 ARG DEVCONTAINERS_CLI_VERSION=0.93.0
-# renovate: datasource=npm depName=opencode-ai
-ARG OPENCODE_VERSION=1.19.6
 # renovate: datasource=github-releases depName=jdx/mise
 ARG MISE_VERSION=v2026.12.15
 # renovate: datasource=github-tags depName=Homebrew/brew
@@ -19,6 +15,8 @@ ARG HOMEBREW_VERSION=7.0.22
 ARG KUBECTL_VERSION=v1.38.0
 # renovate: datasource=github-releases depName=kubernetes-sigs/krew
 ARG KREW_VERSION=v0.5.0
+# renovate: datasource=github-releases depName=pingdotgg/t3code
+ARG T3CODE_VERSION=v0.1.17
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -50,11 +48,16 @@ RUN set -eux; \
     echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
+      bsdextrautils \
       build-essential \
+      dnsutils \
       docker-buildx-plugin \
       docker-ce-cli \
       docker-compose-plugin \
       file \
+      fontconfig \
+      fonts-liberation \
+      fonts-noto-color-emoji \
       gh \
       git \
       git-lfs \
@@ -71,7 +74,8 @@ RUN set -eux; \
       tini \
       tmux \
       unzip \
-      vim-tiny; \
+      vim-tiny \
+      xxd; \
     rm -rf /var/lib/apt/lists/*; \
     rm -f /etc/ssh/ssh_host_*
 
@@ -79,34 +83,13 @@ RUN set -eux; \
     npm install -g --cache /tmp/npm-cache \
       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
       "@devcontainers/cli@${DEVCONTAINERS_CLI_VERSION}" \
-      "@openai/codex@${CODEX_VERSION}" \
-      "opencode-ai@${OPENCODE_VERSION}"; \
+      "@openai/codex@${CODEX_VERSION}"; \
     rm -rf /tmp/npm-cache; \
     claude --version; \
     codex --version; \
     devcontainer --version; \
-    opencode --version; \
     docker --version; \
     docker compose version
-
-# Antigravity CLI (agy): Google ships no checksum file, so the download is checked against
-# the MD5 that GCS serves for the object (x-goog-hash). Its state lives in ~/.gemini.
-RUN set -eux; \
-    case "$(dpkg --print-architecture)" in \
-      amd64) agy_dir=linux-x64; agy_arch=x64 ;; \
-      arm64) agy_dir=linux-arm; agy_arch=arm64 ;; \
-      *) echo "unsupported arch" >&2; exit 1 ;; \
-    esac; \
-    url="https://storage.googleapis.com/antigravity-public/antigravity-cli/${ANTIGRAVITY_CLI_VERSION}/${agy_dir}/cli_linux_${agy_arch}.tar.gz"; \
-    tmp="$(mktemp -d)"; \
-    curl -fsSL -D "${tmp}/headers" -o "${tmp}/agy.tar.gz" "${url}"; \
-    md5="$(tr -d '\r' < "${tmp}/headers" | sed -n 's/^x-goog-hash: md5=//Ip')"; \
-    test -n "${md5}"; \
-    test "$(openssl dgst -md5 -binary "${tmp}/agy.tar.gz" | base64)" = "${md5}"; \
-    tar -xzf "${tmp}/agy.tar.gz" -C "${tmp}" antigravity; \
-    install -m 0755 "${tmp}/antigravity" /usr/local/bin/agy; \
-    HOME="${tmp}" AGY_CLI_DISABLE_AUTO_UPDATE=true agy --version; \
-    rm -rf "${tmp}"
 
 RUN set -eux; \
     case "$(dpkg --print-architecture)" in \
@@ -145,6 +128,50 @@ RUN set -eux; \
     KREW_ROOT="${tmp}/krew" kubectl krew version; \
     rm -rf "${tmp}"
 
+# What T3's browser (chrome-headless-shell, which T3 downloads to ~/.t3/tools on first use) links
+# against: DEBIAN_PACKAGES in T3's PreviewBrowserHost.ts, installed by `t3 browser setup` elsewhere
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      libasound2 \
+      libatk-bridge2.0-0 \
+      libatk1.0-0 \
+      libatspi2.0-0 \
+      libdbus-1-3 \
+      libexpat1 \
+      libgbm1 \
+      libglib2.0-0 \
+      libnss3 \
+      libx11-6 \
+      libxcb1 \
+      libxcomposite1 \
+      libxdamage1 \
+      libxext6 \
+      libxfixes3 \
+      libxkbcommon0 \
+      libxrandr2; \
+    rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) t3_arch=x64 ;; \
+      arm64) t3_arch=arm64 ;; \
+      *) echo "unsupported arch" >&2; exit 1 ;; \
+    esac; \
+    version="${T3CODE_VERSION#v}"; \
+    base="https://github.com/pingdotgg/t3code/releases/download/${T3CODE_VERSION}"; \
+    tarball="t3-${version}-linux-${t3_arch}.tar.gz"; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "${tmp}/${tarball}" "${base}/${tarball}"; \
+    sha="$(curl -fsSL "${base}/SHA256SUMS" | awk -v f="${tarball}" '$2 == f { print $1 }')"; \
+    test -n "${sha}"; \
+    echo "${sha}  ${tmp}/${tarball}" | sha256sum -c -; \
+    mkdir -p /opt/t3code; \
+    tar -xzf "${tmp}/${tarball}" -C /opt/t3code --strip-components=1; \
+    rm -rf "${tmp}"; \
+    ln -s /opt/t3code/t3 /usr/local/bin/t3; \
+    t3 --version
+
 # /home/linuxbrew is the devbox-tools PVC mount, which hides whatever the image puts there, so the
 # Homebrew prefix and the krew plugin index are staged under /usr/local/share and copied onto the
 # volume by devbox-tools-seed on first start
@@ -165,14 +192,17 @@ RUN set -eux; \
       /usr/local/bin/devbox-tools-seed; \
     printf '\n. /etc/profile.d/devbox-tools.sh\n' >> /etc/bash.bashrc
 
-ENV AGY_CLI_DISABLE_AUTO_UPDATE=true \
-    DISABLE_AUTOUPDATER=1 \
+ENV DISABLE_AUTOUPDATER=1 \
     DOCKER_HOST=tcp://devbox-dind:2375 \
     HOMEBREW_NO_ANALYTICS=1 \
     HOMEBREW_NO_ENV_HINTS=1 \
     KREW_ROOT=/home/linuxbrew/krew \
     MISE_DATA_DIR=/home/linuxbrew/mise \
-    PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:${PATH}
+    PATH=/home/linuxbrew/mise/shims:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/home/linuxbrew/krew/bin:${PATH} \
+    T3CODE_HOME=/home/dev/.t3 \
+    T3CODE_HOST=0.0.0.0 \
+    T3CODE_NO_BROWSER=1 \
+    T3CODE_PORT=3773
 
 USER 1000:1000
 WORKDIR /home/dev
@@ -183,4 +213,5 @@ RUN set -eux; \
     kubectl krew search browse-pvc; \
     rm -rf /home/linuxbrew/.linuxbrew /home/linuxbrew/.seed.lock /home/linuxbrew/krew/index "${HOME}/.krew" "${XDG_CACHE_HOME}/Homebrew"
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/devbox-entrypoint"]
-CMD ["/usr/local/bin/devbox-sshd"]
+EXPOSE 2222 3773
+CMD ["t3", "serve"]

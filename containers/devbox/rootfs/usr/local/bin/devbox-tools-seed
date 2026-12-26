@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seed /home/linuxbrew (the devbox-tools PVC, shared by the devbox and harness containers) from the
+# Seed /home/linuxbrew (the devbox-tools PVC, shared by the devbox and t3code containers) from the
 # copies staged in the image. Idempotent and serialised with a lock on the volume, since every
 # container sharing it runs this at the same time. Never overwrites what is already there.
 set -euo pipefail

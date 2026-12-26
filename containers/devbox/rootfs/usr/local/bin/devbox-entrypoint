@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Entrypoint of the devbox image and every harness image built FROM it: seed the shared tools
-# volume, then run the container's command. A failed seed leaves the tools missing, not the box down.
+# Entrypoint of the devbox image: seed the shared tools volume, then run the container's command. A failed seed leaves the tools missing, not the box down.
 set -euo pipefail
 
 if ! /usr/local/bin/devbox-tools-seed; then
@@ -8,14 +7,9 @@ if ! /usr/local/bin/devbox-tools-seed; then
 fi
 
 # Agent temp dirs on the devbox-scratch volume, so they outlive the pod's /tmp emptyDir. Claude Code
-# creates its private per-uid dir (claude-<uid>, 0700) under CLAUDE_CODE_TMPDIR itself; opencode only
-# follows os.tmpdir(), so /tmp/opencode (on the /tmp emptyDir every container shares) becomes a link.
+# creates its private per-uid dir (claude-<uid>, 0700) under CLAUDE_CODE_TMPDIR itself.
 if [[ -d /scratch && -w /scratch ]]; then
   export CLAUDE_CODE_TMPDIR=/scratch
-  mkdir -p /scratch/opencode
-  if [[ ! -e /tmp/opencode && ! -L /tmp/opencode ]]; then
-    ln -s /scratch/opencode /tmp/opencode 2> /dev/null || true
-  fi
 fi
 
 exec "$@"

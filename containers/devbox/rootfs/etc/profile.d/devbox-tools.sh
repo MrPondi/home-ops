@@ -2,8 +2,7 @@
 [ -n "${__devbox_tools_sourced:-}" ] && return
 __devbox_tools_sourced=1
 # sshd scrubs the container env, so set what the image ENV and devbox-entrypoint set for the
-# container's own processes. agy (Antigravity CLI) only honours exactly "true".
-export AGY_CLI_DISABLE_AUTO_UPDATE=true
+# container's own processes
 if [ -d /scratch ] && [ -w /scratch ]; then
   export CLAUDE_CODE_TMPDIR=/scratch
 fi
