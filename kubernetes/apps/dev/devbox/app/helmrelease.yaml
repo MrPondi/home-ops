@@ -24,7 +24,7 @@ spec:
           devbox:
             image: &image
               repository: ghcr.io/mrpondi/devbox
-              tag: rolling@sha256:2e0f9b6a206c4ed12001a56e9bc9334d63edda6e718233d173ae46c5fe6ed37a
+              tag: rolling@sha256:2c01d62817c1fb83d9c847b8bef36ae0ecef4b74bd2df413f47ae6a7c718b19a
             args:
               - /usr/local/bin/devbox-sshd
             env:
