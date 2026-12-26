@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Entrypoint of the devbox image: seed the shared tools volume, then run the container's command. A failed seed leaves the tools missing, not the box down.
+# Entrypoint of the devbox image: seed the shared tools volume, then run the container's
+# command. A failed seed leaves the tools missing, not the box down.
 set -euo pipefail
 
 if ! /usr/local/bin/devbox-tools-seed; then
