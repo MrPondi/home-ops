@@ -172,13 +172,36 @@ spec:
           http:
             port: *port
     persistence:
-      scratch:
+      cache:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
         retain: true
+        size: 20Gi
+        storageClass: miroir-slow-local
+        suffix: cache
+        advancedMounts:
+          devbox:
+            devbox:
+              - path: /home/dev/.cache
+                subPath: cache
+              - path: /home/dev/.npm
+                subPath: npm
+              - path: /home/dev/go
+                subPath: go
+            t3code:
+              - path: /home/dev/.cache
+                subPath: cache
+              - path: /home/dev/.npm
+                subPath: npm
+              - path: /home/dev/go
+                subPath: go
+      scratch:
+        type: persistentVolumeClaim
+        accessMode: ReadWriteOnce
+        forceRename: devbox-scratch-local
+        retain: true
         size: 10Gi
-        storageClass: longhorn
-        suffix: scratch
+        storageClass: miroir-slow-local
         advancedMounts:
           devbox:
             devbox:
