@@ -26,6 +26,6 @@ resource "authentik_application" "metube" {
 
 resource "authentik_policy_binding" "metube-access" {
   target = authentik_application.metube.uuid
-  group  = authentik_group.torrent-mgmt.id
+  group  = authentik_group.jellyfin-users.id
   order  = 10
 }
